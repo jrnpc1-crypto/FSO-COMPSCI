@@ -1,0 +1,24 @@
+====================================================
+                D&D 2024 CHARACTER SHEET            
+====================================================
+Name:     josh
+Species:  Tiefling
+Class:    Druid (Circle of the Moon)
+Armor:    Half Plate (Medium) + Shield
+HP:       9   |   Armor Class (AC): 19
+----------------------------------------------------
+ABILITY SCORES:
+  STR: 15 (+2)
+  DEX: 15 (+2)
+  CON: 12 (+1)
+  INT: 13 (+1)
+  WIS: 11 (+0)
+  CHA: 10 (+0)
+----------------------------------------------------
+EQUIPMENT & INVENTORY:
+  - Shield (+2 AC)
+  - Half Plate (Medium)
+  - Scimitar
+  - Druidic Focus
+  - Explorer's Pack
+====================================================

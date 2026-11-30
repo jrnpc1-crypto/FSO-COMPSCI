@@ -4,10 +4,15 @@
 #include <string>
 
 enum class CharacterRace {
-    Dwarf = 1,
+    Dragonborn = 1,
+    Dwarf,
     Elf,
+    Gnome,
+    HalfElf,
     Halfling,
-    Human
+    HalfOrc,
+    Human,
+    Tiefling
 };
 
 std::string getRaceName(CharacterRace race);

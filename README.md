@@ -44,7 +44,13 @@ Each week I will summarize my milestone activity and progress by writing a stand
 
 ### Week 1
 
-Replace this paragraph with your stand up for this week. Use the prompts above to summarize your most recent milestone activity and work.
+This week, I started my project and set up my GitHub repository. I have implemented a method to select a class and race in my Dungeons and Dragons project. While I do have them working, I still have work to do to add items to both of those. I plan on working on the melee/spell, feat, and proficiencies systems on my character program. 
+
+The main challenge I have faced was using GitHub. As I am not familiar with GitHub, I am just running clicking on tabs looking to see where what I am looking for is located. The way I am working on this, is by using GitHub more and learning more about GitHub,
+
+I do believe I have leveled up my understanding of GitHub this week. I can now navigate to what I am looking for and set up things I have never used before. While this may seem like a same task, I find it to be a big step in progress in my growth and success in Computer Science.
+
+My next step is to update GitHub and focus on my project. As i plan to add a combat system to my character program, I need to see what I could add or fix as I move along. This step is to see how I could add some of the basic abilities of a character. I do plan to slow down and not ruse my project, to ensure I do not make any simple errors. 
 
 ### Week 2
 

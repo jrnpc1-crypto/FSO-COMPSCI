@@ -17,8 +17,20 @@ int main() {
 
     CharacterRace selectedRace = chooseRace();
     CharacterClass selectedClass = chooseClass();
-    Character hero = createCharacter(name, selectedRace, selectedClass, rng);
+    std::string selectedSubclass = chooseSubclass(selectedClass);
 
+    bool equipShield = false;
+    ArmorType selectedArmor = chooseArmor(equipShield);
+
+    Character hero = createCharacter(name, selectedRace, selectedClass, selectedSubclass, selectedArmor, equipShield, rng);
     printSheet(hero);
+
+    char saveChoice = 'y';
+    std::cout << "\nSave character sheet to a printable .txt file? (y/n): ";
+    std::cin >> saveChoice;
+    if (saveChoice == 'y' || saveChoice == 'Y') {
+        saveSheetToFile(hero);
+    }
+
     return 0;
 }
