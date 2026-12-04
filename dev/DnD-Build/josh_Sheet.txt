@@ -1,0 +1,23 @@
+====================================================
+                D&D 2024 CHARACTER SHEET            
+====================================================
+Name:     Josh
+Species:  Dragonborn
+Class:    Barbarian (Path of the Berserker)
+Armor:    Unarmored + Shield
+HP:       13   |   Armor Class (AC): 10
+----------------------------------------------------
+ABILITY SCORES:
+  STR: 15 (+2)
+  DEX: 5 (-3)
+  CON: 12 (+1)
+  INT: 11 (+0)
+  WIS: 13 (+1)
+  CHA: 9 (-1)
+----------------------------------------------------
+EQUIPMENT & INVENTORY:
+  - Shield (+2 AC)
+  - Greataxe
+  - Handaxe (4)
+  - Explorer's Pack
+====================================================
