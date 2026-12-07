@@ -48,7 +48,17 @@ Replace this paragraph with your stand up for this week. Use the prompts above t
 
 ### Week 2
 
-My next stand up will go here...
+Overview - 
+	This week I worked on my Action class, including spells, weapons, and combat actions. I also added the Finesse stat selection, proficiency, and weapon mastery. I added inventory, mastery, and spell slots to the character class. I had to adjust Spell Abilities in Action due to a conflict with Stats Enum. I updated my Main to handle class abilities, leveled HP with the character instead of being stuck at level 1, and updated class.cpp to handle spell levels and cantrips growing with level. Added class features, more spells to the list, added racial abilities, added background and feats, and added saving throws and proficiencies/expertise, level selection, and spell slots. Fixed a syntax error and found duplicated lines; corrected. 
+
+Challenges - 
+	I found that I had typed some lines of code twice, found a naming error, and made some syntax errors, which I fixed. Some of those errors were just me losing my place and just doing the work over or thinking that it was correct.
+
+Accomplishments -
+	I believe that I have gotten used to using GitHub and working within Visual Studio, the tools needed for programing.
+
+Next Steps - 
+	My next step would be to finish the code, then work on appearance. Making it appear more appealing to the eyes. I am thinking if I should add a reroll of the dice, or a manual input of the stats.
 
 ### Week 3
 
