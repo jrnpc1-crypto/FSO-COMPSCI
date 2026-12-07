@@ -3,5 +3,5 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
-  <Project Path="DnD-Build.vcxproj" />
+  <Project Path="DnD-Build.vcxproj" Id="076caed2-116d-425c-8d64-8313e25fe8fd" />
 </Solution>
