@@ -104,6 +104,8 @@ std::string getClassName(CharacterClass cClass);
 std::string getArmorName(ArmorType armor);
 std::string getBackgroundName(CharacterBackground bg);
 std::string getOriginFeatName(OriginFeat feat);
+// Returns a compact ASCII emblem and class banner matching the given CharacterClass
+std::array<std::string, 5> getClassAsciiArt(CharacterClass c);
 
 // --- Interactive Console Selection Menus ---
 CharacterClass chooseClass();
