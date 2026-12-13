@@ -1063,6 +1063,49 @@ static std::array<int, 6> promptAbilityScores(std::mt19937& rng) {
     }
     return scores;
 }
+static std::string generateRandomName(CharacterRace race, std::mt19937& rng) {
+    std::vector<std::string> firstNames;
+    std::vector<std::string> lastNames;
+
+    switch (race) {
+    case CharacterRace::Dragonborn:
+        firstNames = { "Arjhan", "Balasar", "Donaar", "Kava", "Medrash", "Nala", "Rhogar", "Sora" };
+        lastNames = { "Clethtinthiallor", "Daardendrian", "Delmirev", "Kerrhylon", "Kimbatuul", "Turnuroth" };
+        break;
+    case CharacterRace::Dwarf:
+        firstNames = { "Baern", "Dagnal", "Eberk", "Falkrunn", "Harbek", "Kathra", "Orsik", "Torgga" };
+        lastNames = { "Balderk", "Battlehammer", "Dankil", "Fireforge", "Ironfist", "Rumnaheim" };
+        break;
+    case CharacterRace::Elf:
+        firstNames = { "Adran", "Aelar", "Aramil", "Caelynn", "Ivellios", "Lia", "Sariel", "Theren" };
+        lastNames = { "Amakiir", "Galanodel", "Holimion", "Liadon", "Meliamne", "Siannodel" };
+        break;
+    case CharacterRace::Gnome:
+        firstNames = { "Alston", "Boddynock", "Breena", "Dimble", "Ellyjobell", "Fonkin", "Nyx", "Zook" };
+        lastNames = { "Beren", "Daergel", "Folkor", "Garrick", "Nackle", "Scheppen" };
+        break;
+    case CharacterRace::Halfling:
+        firstNames = { "Alton", "Cade", "Callie", "Eldon", "Lavinia", "Milo", "Rosie", "Verna" };
+        lastNames = { "Brushgather", "Goodbarrel", "Greenbottle", "Highhill", "Tealeaf", "Tosscobble" };
+        break;
+    case CharacterRace::Human:
+        firstNames = { "Alden", "Bram", "Clara", "Darius", "Elena", "Garrick", "Mara", "Rowan" };
+        lastNames = { "Ashford", "Blackwood", "Crowe", "Harrow", "Mercer", "Thorne" };
+        break;
+    case CharacterRace::Tiefling:
+        firstNames = { "Akmenos", "Bryseis", "Criella", "Damakos", "Kairon", "Lerissa", "Morthos", "Rieta" };
+        lastNames = { "Art", "Carrion", "Creed", "Despair", "Hope", "Sorrow", "Torment" };
+        break;
+    default:
+        firstNames = { "Avery", "Corin", "Kael", "Lyra", "Orin", "Sable", "Taren", "Vex" };
+        lastNames = { "Duskwalker", "Flint", "Holloway", "Nightbreeze", "Stone", "Vale" };
+        break;
+    }
+
+    std::uniform_int_distribution<size_t> firstDist(0, firstNames.size() - 1);
+    std::uniform_int_distribution<size_t> lastDist(0, lastNames.size() - 1);
+    return firstNames[firstDist(rng)] + " " + lastNames[lastDist(rng)];
+}
 Character createCharacter(
     const std::string& name,
     CharacterRace race,
@@ -1074,7 +1117,9 @@ Character createCharacter(
     bool hasShield,
     std::mt19937& rng) {
     Character c{};
-    c.name = name;
+    c.name = (name.empty() || name == "random" || name == "Random")
+        ? generateRandomName(race, rng)
+        : name;
     c.race = race;
     c.charClass = charClass;
     c.subclass = subclass;
