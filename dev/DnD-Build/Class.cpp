@@ -5,6 +5,7 @@
 #include <iostream>
 #include <limits>
 #include <numeric>
+#include <iomanip>
 
 // Rolls four 6-sided dice, drops the lowest roll, and returns the sum of the highest three
 int roll4d6DropLowest(std::mt19937& rng) {
@@ -1134,45 +1135,77 @@ Character createCharacter(
 
 static void writeSheet(std::ostream& out, const Character& c) {
     auto art = getClassAsciiArt(c.charClass);
-    for (const auto& row : art) {
-        out << row << "\n";
-    }
-    out << "Name: " << c.name << "\n";
-    out << "Level " << c.level << " " << getClassName(c.charClass);
+    std::string classLine = "Level " + std::to_string(c.level) + " " + getClassName(c.charClass);
     if (!c.subclass.empty()) {
-        out << " (" << c.subclass << ")";
+        classLine += " (" + c.subclass + ")";
     }
-    out << " | Background: " << getBackgroundName(c.background) << "\n";
-    out << "HP: " << c.hp << " | AC: " << calculateAC(c) << " | Initiative: "
-        << (c.initiativeBonus >= 0 ? "+" : "") << c.initiativeBonus << "\n";
-    out << "Armor: " << getArmorName(c.armor)
-        << (c.hasShield ? " + Shield" : "") << "\n";
-    out << "Scores: STR " << c.scores[STR] << " | DEX " << c.scores[DEX]
-        << " | CON " << c.scores[CON] << " | INT " << c.scores[INT]
-        << " | WIS " << c.scores[WIS] << " | CHA " << c.scores[CHA] << "\n";
 
-    out << "Skills: ";
+    std::array<std::string, 5> headerLines = {
+        "Name:       " + c.name,
+        "Class:      " + classLine,
+        "Background: " + getBackgroundName(c.background),
+        "HP: " + std::to_string(c.hp)
+            + "   |   AC: " + std::to_string(calculateAC(c))
+            + "   |   Init: " + (c.initiativeBonus >= 0 ? "+" : "") + std::to_string(c.initiativeBonus),
+        "Armor:      " + getArmorName(c.armor) + (c.hasShield ? " + Shield" : "")
+    };
+
+    out << "\n============================================================\n";
+    for (size_t i = 0; i < 5; ++i) {
+        out << art[i] << "   " << headerLines[i] << "\n";
+    }
+    out << "============================================================\n\n";
+
+    out << "ABILITY SCORES\n";
+    out << "------------------------------------------------------------\n";
+    static const std::array<const char*, 6> labels = { "STR", "DEX", "CON", "INT", "WIS", "CHA" };
+    for (int i = 0; i < 6; ++i) {
+        int score = c.scores[i];
+        int mod = getModifier(score);
+        std::string cell = std::string(labels[i]) + " " + std::to_string(score)
+            + " (" + (mod >= 0 ? "+" : "") + std::to_string(mod) + ")";
+        out << std::left << std::setw(14) << cell;
+        if (i == 2 || i == 5) {
+            out << "\n";
+        }
+    }
+
+    out << "\nSKILLS\n";
+    out << "------------------------------------------------------------\n";
     for (size_t i = 0; i < c.skillProfs.size(); ++i) {
         if (i > 0) out << ", ";
         out << c.skillProfs[i];
     }
-    out << "\nOrigin Feats:\n";
+    out << "\n\n";
+
+    out << "ORIGIN FEATS\n";
+    out << "------------------------------------------------------------\n";
     for (OriginFeat feat : c.originFeats) {
-        out << " - " << getOriginFeatName(feat) << "\n";
+        out << "  - " << getOriginFeatName(feat) << "\n";
     }
-    out << "Species Traits:\n";
+    out << "\n";
+
+    out << "SPECIES TRAITS\n";
+    out << "------------------------------------------------------------\n";
     for (const auto& trait : c.raceFeatures) {
-        out << " - " << trait << "\n";
+        out << "  - " << trait << "\n";
     }
-    out << "Class Features:\n";
+    out << "\n";
+
+    out << "CLASS FEATURES\n";
+    out << "------------------------------------------------------------\n";
     for (const auto& feature : c.features) {
-        out << " - " << feature << "\n";
+        out << "  - " << feature << "\n";
     }
+    out << "\n";
+
     if (!c.preparedSpells.empty()) {
-        out << "Prepared Spells:\n";
+        out << "PREPARED SPELLS\n";
+        out << "------------------------------------------------------------\n";
         for (const auto& sp : c.preparedSpells) {
-            out << " - [L" << sp.level << "] " << sp.name << "\n";
+            out << "  - [L" << sp.level << "] " << sp.name << "\n";
         }
+        out << "\n";
     }
 }
 
