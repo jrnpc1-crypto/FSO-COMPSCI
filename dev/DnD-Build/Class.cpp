@@ -1017,6 +1017,51 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
         c.preparedSpells.push_back(s);
     }
 }
+static std::array<int, 6> promptAbilityScores(std::mt19937& rng) {
+    static const std::array<const char*, 6> statNames = {
+        "STR", "DEX", "CON", "INT", "WIS", "CHA"
+    };
+
+    int mode = 0;
+    while (true) {
+        std::cout << "\nAbility Score Method:\n";
+        std::cout << " 1. Roll 4d6 (drop lowest)\n";
+        std::cout << " 2. Enter stats manually\n";
+        std::cout << "Enter choice (1-2): ";
+        if (std::cin >> mode && (mode == 1 || mode == 2)) {
+            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+            break;
+        }
+        std::cout << "Invalid selection. Please enter 1 or 2.\n";
+        std::cin.clear();
+        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+    }
+
+    std::array<int, 6> scores{};
+    if (mode == 1) {
+        for (int i = 0; i < 6; ++i) {
+            scores[i] = roll4d6DropLowest(rng);
+        }
+        return scores;
+    }
+
+    std::cout << "\nEnter base ability scores (1-20, before Background +2/+1 bonuses):\n";
+    for (int i = 0; i < 6; ++i) {
+        int val = 0;
+        while (true) {
+            std::cout << " " << statNames[i] << ": ";
+            if (std::cin >> val && val >= 1 && val <= 20) {
+                std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+                scores[i] = val;
+                break;
+            }
+            std::cout << "Invalid score. Enter a whole number from 1 to 20.\n";
+            std::cin.clear();
+            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        }
+    }
+    return scores;
+}
 Character createCharacter(
     const std::string& name,
     CharacterRace race,
@@ -1037,9 +1082,7 @@ Character createCharacter(
     c.armor = armor;
     c.hasShield = hasShield;
 
-    for (int i = 0; i < 6; ++i) {
-        c.scores[i] = roll4d6DropLowest(rng);
-    }
+    c.scores = promptAbilityScores(rng);
 
     switch (charClass) {
     case CharacterClass::Bard:
