@@ -14,7 +14,10 @@ std::string getRaceName(CharacterRace race) {
     case CharacterRace::HalfOrc:    return "Half-Orc";
     case CharacterRace::Human:      return "Human";
     case CharacterRace::Tiefling:   return "Tiefling";
-    default:                        return "Unknown"; // Fallback for any unexpected value
+    case CharacterRace::Aasimar: return "Aasimar";
+    case CharacterRace::Goliath: return "Goliath";
+    case CharacterRace::Orc:     return "Orc";
+    default:                        return "Unknown"; // Fallback 
     }
 }
 
@@ -34,18 +37,17 @@ CharacterRace chooseRace() {
         std::cout << "7. Half-Orc   (+2 STR, +1 CON)\n";
         std::cout << "8. Human      (+1 to all stats)\n";
         std::cout << "9. Tiefling   (+2 CHA, +1 INT)\n";
-        std::cout << "Enter choice (1-9): ";
+        std::cout << "10. Aasimar    (+2 CHA, +1 WIS)\n";
+        std::cout << "11. Goliath    (+2 STR, +1 CON)\n";
+        std::cout << "12. Orc        (+2 STR, +1 CON)\n";
+        std::cout << "Enter choice (1-12): ";
 
-        // Check that input extraction succeeded and the number falls within the valid range
-        if (std::cin >> choice && choice >= 1 && choice <= 9) {
-            // Discard the remaining newline character in the input buffer
+        if (std::cin >> choice && choice >= 1 && choice <= 12) {
             std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-            // Cast the validated integer to the corresponding CharacterRace enum value
-            return (CharacterRace)choice;
+            return static_cast<CharacterRace>(choice);
         }
 
-        // Handle non-numeric or out-of-range input by resetting error flags and flushing the buffer
-        std::cout << "Invalid selection. Please enter a number from 1 to 9.\n";
+        std::cout << "Invalid selection. Please enter a number from 1 to 12.\n";
         std::cin.clear();
         std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
     }
@@ -92,6 +94,18 @@ void applyRaceBonuses(CharacterRace race, std::array<int, ABILITY_COUNT>& scores
     case CharacterRace::Tiefling:
         scores[CHA] += 2;
         scores[INT] += 1;
+        break;
+    case CharacterRace::Aasimar:
+        scores[CHA] += 2;
+        scores[WIS] += 1;
+        break;
+    case CharacterRace::Goliath:
+        scores[STR] += 2;
+        scores[CON] += 1;
+        break;
+    case CharacterRace::Orc:
+        scores[STR] += 2;
+        scores[CON] += 1;
         break;
     }
 }

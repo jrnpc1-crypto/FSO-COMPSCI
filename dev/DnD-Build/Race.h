@@ -3,7 +3,6 @@
 #include <array>
 #include <string>
 
-// Represents the selectable character races/species (1-indexed to align directly with menu choices 1-9)
 enum class CharacterRace {
     Dragonborn = 1,
     Dwarf,
@@ -13,8 +12,12 @@ enum class CharacterRace {
     Halfling,
     HalfOrc,
     Human,
-    Tiefling
+    Tiefling,
+    Aasimar,
+    Goliath,
+    Orc
 };
+
 
 // Converts a CharacterRace enum value into its human-readable display string
 std::string getRaceName(CharacterRace race);

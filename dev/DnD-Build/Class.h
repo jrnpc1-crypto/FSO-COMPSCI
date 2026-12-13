@@ -8,7 +8,6 @@
 #include <string>
 #include <vector>
 
-// Represents the 12 core D&D classes (1-indexed to align directly with menu choices 1-12)
 enum class CharacterClass {
     Barbarian = 1,
     Bard,
@@ -24,7 +23,6 @@ enum class CharacterClass {
     Wizard
 };
 
-// Represents available armor options across Unarmored, Light, Medium, and Heavy tiers (1-indexed for menu input)
 enum class ArmorType {
     Unarmored = 1,
     Leather,
@@ -40,24 +38,37 @@ enum class ArmorType {
     Plate
 };
 
-// Represents selectable 2024 PHB character backgrounds (1-indexed for menu input)
 enum class CharacterBackground {
     Acolyte = 1,
     Criminal,
     Guard,
     Guide,
     Sage,
-    Soldier
+    Soldier,
+    Artisan,
+    Charlatan,
+    Entertainer,
+    Farmer,
+    Hermit,
+    Merchant,
+    Noble,
+    Sailor,
+    Scribe,
+    Wayfarer
 };
 
-// Represents 2024 PHB Origin Feats granted by Backgrounds or the Human Versatile trait (1-indexed for menu input)
 enum class OriginFeat {
     Alert = 1,
     MagicInitiate,
     SavageAttacker,
-    Tough
+    Tough,
+    Crafter,
+    Healer,
+    Lucky,
+    Musician,
+    Skilled,
+    TavernBrawler
 };
-
 // Complete data model holding all identity, stats, proficiencies, equipment, and combat data for a character
 struct Character {
     // Core Identity & Progression

@@ -2,12 +2,12 @@
 #include <algorithm>
 #include <cmath>
 #include <fstream>
+#include <functional>
+#include <iomanip>
 #include <iostream>
 #include <limits>
 #include <numeric>
-#include <iomanip>
 
-// Rolls four 6-sided dice, drops the lowest roll, and returns the sum of the highest three
 int roll4d6DropLowest(std::mt19937& rng) {
     std::uniform_int_distribution<int> d6(1, 6);
     std::array<int, 4> rolls = { d6(rng), d6(rng), d6(rng), d6(rng) };
@@ -15,12 +15,10 @@ int roll4d6DropLowest(std::mt19937& rng) {
     return std::accumulate(rolls.begin() + 1, rolls.end(), 0);
 }
 
-// Calculates the standard D&D ability modifier from an ability score (rounding down toward negative infinity)
 int getModifier(int score) {
     return (int)std::floor((score - 10) / 2.0);
 }
 
-// Converts a CharacterClass enum value into its human-readable class name
 std::string getClassName(CharacterClass cClass) {
     switch (cClass) {
     case CharacterClass::Barbarian: return "Barbarian";
@@ -39,7 +37,6 @@ std::string getClassName(CharacterClass cClass) {
     }
 }
 
-// Returns 5 fixed-width (13-char) ASCII art rows identifying the character's class
 std::array<std::string, 5> getClassAsciiArt(CharacterClass cClass) {
     switch (cClass) {
     case CharacterClass::Barbarian:
@@ -149,7 +146,6 @@ std::array<std::string, 5> getClassAsciiArt(CharacterClass cClass) {
     }
 }
 
-// Converts an ArmorType enum value into a display string showing armor name and weight category
 std::string getArmorName(ArmorType armor) {
     switch (armor) {
     case ArmorType::Unarmored:      return "Unarmored";
@@ -168,31 +164,44 @@ std::string getArmorName(ArmorType armor) {
     }
 }
 
-// Converts a CharacterBackground enum value into its display name
 std::string getBackgroundName(CharacterBackground bg) {
     switch (bg) {
-    case CharacterBackground::Acolyte:  return "Acolyte";
-    case CharacterBackground::Criminal: return "Criminal";
-    case CharacterBackground::Guard:    return "Guard";
-    case CharacterBackground::Guide:    return "Guide";
-    case CharacterBackground::Sage:     return "Sage";
-    case CharacterBackground::Soldier:  return "Soldier";
-    default:                            return "Adventurer";
+    case CharacterBackground::Acolyte:     return "Acolyte";
+    case CharacterBackground::Criminal:    return "Criminal";
+    case CharacterBackground::Guard:       return "Guard";
+    case CharacterBackground::Guide:       return "Guide";
+    case CharacterBackground::Sage:        return "Sage";
+    case CharacterBackground::Soldier:     return "Soldier";
+    case CharacterBackground::Artisan:     return "Artisan";
+    case CharacterBackground::Charlatan:   return "Charlatan";
+    case CharacterBackground::Entertainer: return "Entertainer";
+    case CharacterBackground::Farmer:      return "Farmer";
+    case CharacterBackground::Hermit:      return "Hermit";
+    case CharacterBackground::Merchant:    return "Merchant";
+    case CharacterBackground::Noble:       return "Noble";
+    case CharacterBackground::Sailor:      return "Sailor";
+    case CharacterBackground::Scribe:      return "Scribe";
+    case CharacterBackground::Wayfarer:    return "Wayfarer";
+    default:                               return "Adventurer";
     }
 }
 
-// Converts an OriginFeat enum value into its name and brief mechanical summary
 std::string getOriginFeatName(OriginFeat feat) {
     switch (feat) {
     case OriginFeat::Alert:          return "Alert (+PB to Initiative, swap Initiative with willing ally)";
     case OriginFeat::MagicInitiate:  return "Magic Initiate (2 Cantrips + 1 Level-1 Spell, 1 free cast/Long Rest)";
     case OriginFeat::SavageAttacker: return "Savage Attacker (Roll weapon damage dice twice 1/turn, use either)";
     case OriginFeat::Tough:          return "Tough (+2 Max HP per character level)";
+    case OriginFeat::Crafter:        return "Crafter (3 Artisan's Tools, 20% discount, Fast Crafting)";
+    case OriginFeat::Healer:         return "Healer (Battle Medic with Healer's Kit, reroll 1s on healing)";
+    case OriginFeat::Lucky:          return "Lucky (PB Luck Points/Long Rest for Advantage or Disadvantage)";
+    case OriginFeat::Musician:       return "Musician (3 instruments, grant Heroic Inspiration after Rest)";
+    case OriginFeat::Skilled:        return "Skilled (Proficiency in any combination of 3 Skills or Tools)";
+    case OriginFeat::TavernBrawler:  return "Tavern Brawler (1d4 + STR unarmed strike, reroll 1s, Push 5 ft)";
     default:                         return "Origin Feat";
     }
 }
 
-// Displays a numbered menu of all 12 core classes and validates user input
 CharacterClass chooseClass() {
     int choice = 0;
 
@@ -214,7 +223,7 @@ CharacterClass chooseClass() {
 
         if (std::cin >> choice && choice >= 1 && choice <= 12) {
             std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-            return (CharacterClass)choice;
+            return static_cast<CharacterClass>(choice);
         }
         std::cout << "Invalid selection. Please enter a number from 1 to 12.\n";
         std::cin.clear();
@@ -222,7 +231,6 @@ CharacterClass chooseClass() {
     }
 }
 
-// Populates the 4 official 2024 PHB subclasses for the chosen class and prompts the user to pick one
 std::string chooseSubclass(CharacterClass cClass) {
     std::array<std::string, 4> options;
 
@@ -280,39 +288,52 @@ std::string chooseSubclass(CharacterClass cClass) {
         std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
     }
 }
-// Displays a menu of 2024 backgrounds (showing stat boosts and Origin Feats) and validates input
 CharacterBackground chooseBackground() {
     int choice = 0;
     while (true) {
         std::cout << "\nChoose a 2024 Background:\n";
-        std::cout << " 1. Acolyte  (+2 WIS, +1 INT | Origin Feat: Magic Initiate)\n";
-        std::cout << " 2. Criminal (+2 DEX, +1 CON | Origin Feat: Alert)\n";
-        std::cout << " 3. Guard    (+2 STR, +1 WIS | Origin Feat: Alert)\n";
-        std::cout << " 4. Guide    (+2 DEX, +1 WIS | Origin Feat: Magic Initiate)\n";
-        std::cout << " 5. Sage     (+2 INT, +1 WIS | Origin Feat: Magic Initiate)\n";
-        std::cout << " 6. Soldier  (+2 STR, +1 CON | Origin Feat: Savage Attacker)\n";
-        std::cout << "Enter choice (1-6): ";
-        if (std::cin >> choice && choice >= 1 && choice <= 6) {
+        std::cout << " 1. Acolyte     (+2 WIS, +1 INT | Magic Initiate)\n";
+        std::cout << " 2. Criminal    (+2 DEX, +1 CON | Alert)\n";
+        std::cout << " 3. Guard       (+2 STR, +1 WIS | Alert)\n";
+        std::cout << " 4. Guide       (+2 DEX, +1 WIS | Magic Initiate)\n";
+        std::cout << " 5. Sage        (+2 INT, +1 WIS | Magic Initiate)\n";
+        std::cout << " 6. Soldier     (+2 STR, +1 CON | Savage Attacker)\n";
+        std::cout << " 7. Artisan     (+2 INT, +1 STR | Crafter)\n";
+        std::cout << " 8. Charlatan   (+2 CHA, +1 DEX | Skilled)\n";
+        std::cout << " 9. Entertainer (+2 CHA, +1 DEX | Musician)\n";
+        std::cout << "10. Farmer      (+2 CON, +1 WIS | Tough)\n";
+        std::cout << "11. Hermit      (+2 WIS, +1 CON | Healer)\n";
+        std::cout << "12. Merchant    (+2 CHA, +1 INT | Lucky)\n";
+        std::cout << "13. Noble       (+2 CHA, +1 STR | Skilled)\n";
+        std::cout << "14. Sailor      (+2 DEX, +1 WIS | Tavern Brawler)\n";
+        std::cout << "15. Scribe      (+2 INT, +1 WIS | Skilled)\n";
+        std::cout << "16. Wayfarer    (+2 DEX, +1 CHA | Lucky)\n";
+        std::cout << "Enter choice (1-16): ";
+        if (std::cin >> choice && choice >= 1 && choice <= 16) {
             std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
             return static_cast<CharacterBackground>(choice);
         }
-        std::cout << "Invalid selection. Please enter a number from 1 to 6.\n";
+        std::cout << "Invalid selection. Please enter a number from 1 to 16.\n";
         std::cin.clear();
         std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
     }
 }
-// Prompts Human characters (Versatile trait) to pick a second Origin Feat,
-// preventing them from selecting the same feat already granted by their Background.
 OriginFeat chooseExtraOriginFeat(OriginFeat alreadyChosen) {
     int choice = 0;
     while (true) {
         std::cout << "\nHuman Versatile Trait! Choose a Bonus Origin Feat:\n";
-        std::cout << " 1. Alert          (+Proficiency Bonus to Initiative)\n";
-        std::cout << " 2. Magic Initiate (Bonus Cantrips & Level 1 Spell)\n";
-        std::cout << " 3. Savage Attacker (Reroll weapon damage dice once per turn)\n";
-        std::cout << " 4. Tough          (+2 HP per character level)\n";
-        std::cout << "Enter choice (1-4): ";
-        if (std::cin >> choice && choice >= 1 && choice <= 4) {
+        std::cout << " 1. Alert\n";
+        std::cout << " 2. Magic Initiate\n";
+        std::cout << " 3. Savage Attacker\n";
+        std::cout << " 4. Tough\n";
+        std::cout << " 5. Crafter\n";
+        std::cout << " 6. Healer\n";
+        std::cout << " 7. Lucky\n";
+        std::cout << " 8. Musician\n";
+        std::cout << " 9. Skilled\n";
+        std::cout << "10. Tavern Brawler\n";
+        std::cout << "Enter choice (1-10): ";
+        if (std::cin >> choice && choice >= 1 && choice <= 10) {
             std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
             OriginFeat picked = static_cast<OriginFeat>(choice);
             if (picked == alreadyChosen) {
@@ -321,12 +342,11 @@ OriginFeat chooseExtraOriginFeat(OriginFeat alreadyChosen) {
             }
             return picked;
         }
-        std::cout << "Invalid selection. Please enter a number from 1 to 4.\n";
+        std::cout << "Invalid selection. Please enter a number from 1 to 10.\n";
         std::cin.clear();
         std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
     }
 }
-// Prompts the user to enter a valid character level between 1 and 20
 int chooseLevel() {
     int level = 1;
     while (true) {
@@ -340,7 +360,6 @@ int chooseLevel() {
         std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
     }
 }
-// Displays armor options, validates selection, and updates the hasShield reference parameter
 ArmorType chooseArmor(bool& hasShield) {
     int choice = 0;
     ArmorType chosen = ArmorType::Unarmored;
@@ -361,7 +380,7 @@ ArmorType chooseArmor(bool& hasShield) {
         std::cout << "Enter choice (1-12): ";
         if (std::cin >> choice && choice >= 1 && choice <= 12) {
             std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-            chosen = (ArmorType)choice;
+            chosen = static_cast<ArmorType>(choice);
             break;
         }
         std::cout << "Invalid selection. Please enter a number from 1 to 12.\n";
@@ -375,7 +394,6 @@ ArmorType chooseArmor(bool& hasShield) {
     hasShield = (shieldChoice == 'y' || shieldChoice == 'Y');
     return chosen;
 }
-// Calculates total Armor Class (AC) based on armor type, Dexterity cap, Unarmored Defense, and shield
 int calculateAC(const Character& c) {
     int dexMod = getModifier(c.scores.at(DEX));
     int conMod = getModifier(c.scores.at(CON));
@@ -411,7 +429,6 @@ int calculateAC(const Character& c) {
     }
     return ac;
 }
-// Populates the character's 9 spell slot levels based on class, subclass, and level under 2024 rules
 void applySpellSlots(Character& c) {
     c.spellSlots.fill(0);
     int lvl = c.level;
@@ -456,7 +473,6 @@ void applySpellSlots(Character& c) {
         break;
     }
 }
-// Applies 2024 Background ability score increases (capped at 20) and assigns Origin Feats
 void applyBackgroundAndFeats(Character& c) {
     c.originFeats.clear();
     OriginFeat bgFeat = OriginFeat::SavageAttacker;
@@ -491,13 +507,62 @@ void applyBackgroundAndFeats(Character& c) {
         c.scores[CON] = std::min(20, c.scores[CON] + 1);
         bgFeat = OriginFeat::SavageAttacker;
         break;
+    case CharacterBackground::Artisan:
+        c.scores[INT] = std::min(20, c.scores[INT] + 2);
+        c.scores[STR] = std::min(20, c.scores[STR] + 1);
+        bgFeat = OriginFeat::Crafter;
+        break;
+    case CharacterBackground::Charlatan:
+        c.scores[CHA] = std::min(20, c.scores[CHA] + 2);
+        c.scores[DEX] = std::min(20, c.scores[DEX] + 1);
+        bgFeat = OriginFeat::Skilled;
+        break;
+    case CharacterBackground::Entertainer:
+        c.scores[CHA] = std::min(20, c.scores[CHA] + 2);
+        c.scores[DEX] = std::min(20, c.scores[DEX] + 1);
+        bgFeat = OriginFeat::Musician;
+        break;
+    case CharacterBackground::Farmer:
+        c.scores[CON] = std::min(20, c.scores[CON] + 2);
+        c.scores[WIS] = std::min(20, c.scores[WIS] + 1);
+        bgFeat = OriginFeat::Tough;
+        break;
+    case CharacterBackground::Hermit:
+        c.scores[WIS] = std::min(20, c.scores[WIS] + 2);
+        c.scores[CON] = std::min(20, c.scores[CON] + 1);
+        bgFeat = OriginFeat::Healer;
+        break;
+    case CharacterBackground::Merchant:
+        c.scores[CHA] = std::min(20, c.scores[CHA] + 2);
+        c.scores[INT] = std::min(20, c.scores[INT] + 1);
+        bgFeat = OriginFeat::Lucky;
+        break;
+    case CharacterBackground::Noble:
+        c.scores[CHA] = std::min(20, c.scores[CHA] + 2);
+        c.scores[STR] = std::min(20, c.scores[STR] + 1);
+        bgFeat = OriginFeat::Skilled;
+        break;
+    case CharacterBackground::Sailor:
+        c.scores[DEX] = std::min(20, c.scores[DEX] + 2);
+        c.scores[WIS] = std::min(20, c.scores[WIS] + 1);
+        bgFeat = OriginFeat::TavernBrawler;
+        break;
+    case CharacterBackground::Scribe:
+        c.scores[INT] = std::min(20, c.scores[INT] + 2);
+        c.scores[WIS] = std::min(20, c.scores[WIS] + 1);
+        bgFeat = OriginFeat::Skilled;
+        break;
+    case CharacterBackground::Wayfarer:
+        c.scores[DEX] = std::min(20, c.scores[DEX] + 2);
+        c.scores[CHA] = std::min(20, c.scores[CHA] + 1);
+        bgFeat = OriginFeat::Lucky;
+        break;
     }
     c.originFeats.push_back(bgFeat);
     if (c.race == CharacterRace::Human) {
         c.originFeats.push_back(chooseExtraOriginFeat(bgFeat));
     }
 }
-// Assigns Saving Throw and Skill proficiencies from Background, Class, Species, and high-level features
 void applyProficiencies(Character& c, std::mt19937& rng) {
     c.savingThrowProfs.fill(false);
     c.skillProfs.clear();
@@ -530,6 +595,46 @@ void applyProficiencies(Character& c, std::mt19937& rng) {
     case CharacterBackground::Soldier:
         addSkill("Athletics");
         addSkill("Intimidation");
+        break;
+    case CharacterBackground::Artisan:
+        addSkill("Investigation");
+        addSkill("Persuasion");
+        break;
+    case CharacterBackground::Charlatan:
+        addSkill("Deception");
+        addSkill("Sleight of Hand");
+        break;
+    case CharacterBackground::Entertainer:
+        addSkill("Acrobatics");
+        addSkill("Performance");
+        break;
+    case CharacterBackground::Farmer:
+        addSkill("Animal Handling");
+        addSkill("Nature");
+        break;
+    case CharacterBackground::Hermit:
+        addSkill("Medicine");
+        addSkill("Religion");
+        break;
+    case CharacterBackground::Merchant:
+        addSkill("Animal Handling");
+        addSkill("Persuasion");
+        break;
+    case CharacterBackground::Noble:
+        addSkill("History");
+        addSkill("Persuasion");
+        break;
+    case CharacterBackground::Sailor:
+        addSkill("Acrobatics");
+        addSkill("Perception");
+        break;
+    case CharacterBackground::Scribe:
+        addSkill("Investigation");
+        addSkill("Perception");
+        break;
+    case CharacterBackground::Wayfarer:
+        addSkill("Insight");
+        addSkill("Stealth");
         break;
     }
     std::vector<std::string> classSkillPool;
@@ -618,9 +723,26 @@ void applyProficiencies(Character& c, std::mt19937& rng) {
         c.savingThrowProfs[WIS] = true;
         c.savingThrowProfs[CHA] = true;
     }
+    bool hasSkilled = std::find(
+        c.originFeats.begin(), c.originFeats.end(), OriginFeat::Skilled
+    ) != c.originFeats.end();
+    if (hasSkilled) {
+        std::vector<std::string> allSkills = {
+        "Acrobatics", "Animal Handling", "Arcana", "Athletics",
+        "Deception", "History", "Insight", "Intimidation",
+        "Investigation", "Medicine", "Nature", "Perception",
+        "Performance", "Persuasion", "Religion", "Sleight of Hand",
+        "Stealth", "Survival"
+        };
+        std::shuffle(allSkills.begin(), allSkills.end(), rng);
+        size_t skilledTarget = c.skillProfs.size() + 3;
+        for (const auto& candidate : allSkills) {
+            if (c.skillProfs.size() >= skilledTarget) break;
+            addSkill(candidate);
+        }
+    }
     std::sort(c.skillProfs.begin(), c.skillProfs.end());
 }
-// Populates the character's racial/species traits, including level-gated abilities
 void applyRaceFeatures(Character& c) {
     c.raceFeatures.clear();
     int lvl = c.level;
@@ -658,12 +780,24 @@ void applyRaceFeatures(Character& c) {
         if (lvl >= 3) c.raceFeatures.push_back("Fiendish Legacy L3 Spell (Ray of Sickness, False Life, or Hellish Rebuke)");
         if (lvl >= 5) c.raceFeatures.push_back("Fiendish Legacy L5 Spell (Hold Person, Ray of Enfeeblement, or Darkness)");
         break;
+    case CharacterRace::Aasimar:
+        c.raceFeatures.push_back("Celestial Resistance (Necrotic & Radiant), Darkvision (60 ft)");
+        c.raceFeatures.push_back("Healing Hands (PB d4s once/Long Rest), Light Bearer (Light cantrip)");
+        if (lvl >= 3) c.raceFeatures.push_back("Celestial Revelation (Heavenly Wings, Inner Radiance, or Necrotic Shroud)");
+        break;
+    case CharacterRace::Goliath:
+        c.raceFeatures.push_back("Giant Ancestry (Cloud, Fire, Frost, Hill, Stone, or Storm boon, PB/Long Rest)");
+        c.raceFeatures.push_back("Large Form (at L5, 10 min/Long Rest), Powerful Build, Speed 35 ft");
+        break;
+    case CharacterRace::Orc:
+        c.raceFeatures.push_back("Adrenaline Rush (Bonus Action Dash + Temp HP equal to PB, PB/Rest)");
+        c.raceFeatures.push_back("Darkvision (120 ft), Relentless Endurance (Drop to 1 HP instead of 0, 1/Long Rest)");
+        break;
     default:
         c.raceFeatures.push_back("Darkvision (60 ft), Versatile Ancestry & Lineage Traits");
         break;
     }
 }
-// Populates all 2024 PHB class features and ASI/Feat milestones unlocked up to the character's level
 void applyClassFeatures(Character& c) {
     c.features.clear();
     int lvl = c.level;
@@ -824,7 +958,6 @@ void applyClassFeatures(Character& c) {
     }
     std::sort(c.features.begin(), c.features.end());
 }
-// Template helper to randomly pick count unique items from a copy of pool
 template <typename T>
 std::vector<T> pickRandomItems(std::vector<T> pool, size_t count, std::mt19937& rng) {
     if (pool.empty() || count == 0) return {};
@@ -834,7 +967,6 @@ std::vector<T> pickRandomItems(std::vector<T> pool, size_t count, std::mt19937& 
     }
     return pool;
 }
-// Applies active mechanical bonuses from Origin Feats (HP, Initiative, and Magic Initiate spells)
 void applyOriginFeatEffects(Character& c) {
     int profBonus = CombatSystem::getProficiencyBonus(c.level);
     c.initiativeBonus = getModifier(c.scores.at(DEX));
@@ -854,7 +986,6 @@ void applyOriginFeatEffects(Character& c) {
         }
     }
 }
-// Populates the character's prepared/known cantrips and leveled spells based on class and highest spell slot
 void refreshClassSpells(Character& c, std::mt19937& rng) {
     c.preparedSpells.clear();
     if (c.spellcastingAbility == SpellAbility::NONE) return;
@@ -911,7 +1042,8 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
         cantripPool = {
         { "Starry Wisp",   0, ActionEconomy::Action, true, SpellAbility::NONE, "1d8",  "Radiant", false },
         { "Produce Flame", 0, ActionEconomy::Action, true, SpellAbility::NONE, "1d8",  "Fire",    false },
-        { "Poison Spray",  0, ActionEconomy::Action, true, SpellAbility::NONE, "1d12", "Poison",  false }
+        { "Poison Spray",  0, ActionEconomy::Action
+        , true, SpellAbility::NONE, "1d12", "Poison",  false }
         };
         leveledPool = {
         { "Ice Knife",       1, ActionEconomy::Action, true,  SpellAbility::NONE, "1d10", "Piercing",  false },
@@ -1018,55 +1150,9 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
         c.preparedSpells.push_back(s);
     }
 }
-static std::array<int, 6> promptAbilityScores(std::mt19937& rng) {
-    static const std::array<const char*, 6> statNames = {
-        "STR", "DEX", "CON", "INT", "WIS", "CHA"
-    };
-
-    int mode = 0;
-    while (true) {
-        std::cout << "\nAbility Score Method:\n";
-        std::cout << " 1. Roll 4d6 (drop lowest)\n";
-        std::cout << " 2. Enter stats manually\n";
-        std::cout << "Enter choice (1-2): ";
-        if (std::cin >> mode && (mode == 1 || mode == 2)) {
-            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-            break;
-        }
-        std::cout << "Invalid selection. Please enter 1 or 2.\n";
-        std::cin.clear();
-        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-    }
-
-    std::array<int, 6> scores{};
-    if (mode == 1) {
-        for (int i = 0; i < 6; ++i) {
-            scores[i] = roll4d6DropLowest(rng);
-        }
-        return scores;
-    }
-
-    std::cout << "\nEnter base ability scores (1-20, before Background +2/+1 bonuses):\n";
-    for (int i = 0; i < 6; ++i) {
-        int val = 0;
-        while (true) {
-            std::cout << " " << statNames[i] << ": ";
-            if (std::cin >> val && val >= 1 && val <= 20) {
-                std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-                scores[i] = val;
-                break;
-            }
-            std::cout << "Invalid score. Enter a whole number from 1 to 20.\n";
-            std::cin.clear();
-            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-        }
-    }
-    return scores;
-}
 static std::string generateRandomName(CharacterRace race, std::mt19937& rng) {
     std::vector<std::string> firstNames;
     std::vector<std::string> lastNames;
-
     switch (race) {
     case CharacterRace::Dragonborn:
         firstNames = { "Arjhan", "Balasar", "Donaar", "Kava", "Medrash", "Nala", "Rhogar", "Sora" };
@@ -1096,15 +1182,68 @@ static std::string generateRandomName(CharacterRace race, std::mt19937& rng) {
         firstNames = { "Akmenos", "Bryseis", "Criella", "Damakos", "Kairon", "Lerissa", "Morthos", "Rieta" };
         lastNames = { "Art", "Carrion", "Creed", "Despair", "Hope", "Sorrow", "Torment" };
         break;
+    case CharacterRace::Aasimar:
+        firstNames = { "Aurel", "Caelia", "Cassiel", "Lyriel", "Sera", "Uriel", "Valen", "Zarael" };
+        lastNames = { "Brightwing", "Dawnbringer", "Lighthaven", "Radiant", "Solace", "Sunveil" };
+        break;
+    case CharacterRace::Goliath:
+        firstNames = { "Aukan", "Eglath", "Gauthak", "Ilikan", "Keothi", "Kuori", "Manneo", "Vaunea" };
+        lastNames = { "Anakalathai", "Elanithino", "Gathakanathi", "Kalagiano", "Katho-Olavi", "Ogolakanu" };
+        break;
+    case CharacterRace::Orc:
+        firstNames = { "Dench", "Feng", "Gell", "Henk", "Holg", "Krusk", "Ront", "Shump" };
+        lastNames = { "Bloodtusk", "Grimjaw", "Ironhide", "Redfang", "Stonebreaker", "Thunderfist" };
+        break;
     default:
         firstNames = { "Avery", "Corin", "Kael", "Lyra", "Orin", "Sable", "Taren", "Vex" };
         lastNames = { "Duskwalker", "Flint", "Holloway", "Nightbreeze", "Stone", "Vale" };
         break;
     }
-
     std::uniform_int_distribution<size_t> firstDist(0, firstNames.size() - 1);
     std::uniform_int_distribution<size_t> lastDist(0, lastNames.size() - 1);
     return firstNames[firstDist(rng)] + " " + lastNames[lastDist(rng)];
+}
+static std::array<int, 6> promptAbilityScores(std::mt19937& rng) {
+    static const std::array<const char*, 6> statNames = {
+    "STR", "DEX", "CON", "INT", "WIS", "CHA"
+    };
+    int mode = 0;
+    while (true) {
+        std::cout << "\nAbility Score Method:\n";
+        std::cout << " 1. Roll 4d6 (drop lowest)\n";
+        std::cout << " 2. Enter stats manually\n";
+        std::cout << "Enter choice (1-2): ";
+        if (std::cin >> mode && (mode == 1 || mode == 2)) {
+            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+            break;
+        }
+        std::cout << "Invalid selection. Please enter 1 or 2.\n";
+        std::cin.clear();
+        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+    }
+    std::array<int, 6> scores{};
+    if (mode == 1) {
+        for (int i = 0; i < 6; ++i) {
+            scores[i] = roll4d6DropLowest(rng);
+        }
+        return scores;
+    }
+    std::cout << "\nEnter base ability scores (1-20, before Background +2/+1 bonuses):\n";
+    for (int i = 0; i < 6; ++i) {
+        int val = 0;
+        while (true) {
+            std::cout << " " << statNames[i] << ": ";
+            if (std::cin >> val && val >= 1 && val <= 20) {
+                std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+                scores[i] = val;
+                break;
+            }
+            std::cout << "Invalid score. Enter a whole number from 1 to 20.\n";
+            std::cin.clear();
+            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        }
+    }
+    return scores;
 }
 Character createCharacter(
     const std::string& name,
@@ -1127,9 +1266,7 @@ Character createCharacter(
     c.level = level;
     c.armor = armor;
     c.hasShield = hasShield;
-
     c.scores = promptAbilityScores(rng);
-
     switch (charClass) {
     case CharacterClass::Bard:
     case CharacterClass::Paladin:
@@ -1149,13 +1286,19 @@ Character createCharacter(
         c.spellcastingAbility = SpellAbility::NONE;
         break;
     }
-
     applyBackgroundAndFeats(c);
+    if (c.charClass == CharacterClass::Barbarian && c.level >= 20) {
+        c.scores[STR] = std::min(25, c.scores[STR] + 4);
+        c.scores[CON] = std::min(25, c.scores[CON] + 4);
+    }
+    else if (c.charClass == CharacterClass::Monk && c.level >= 20) {
+        c.scores[DEX] = std::min(25, c.scores[DEX] + 4);
+        c.scores[WIS] = std::min(25, c.scores[WIS] + 4);
+    }
     applyProficiencies(c, rng);
     applyRaceFeatures(c);
     applyClassFeatures(c);
     applySpellSlots(c);
-
     int hitDie = 8;
     switch (charClass) {
     case CharacterClass::Barbarian: hitDie = 12; break;
@@ -1172,35 +1315,30 @@ Character createCharacter(
     if (c.race == CharacterRace::Dwarf) {
         c.hp += level;
     }
-
     refreshClassSpells(c, rng);
     applyOriginFeatEffects(c);
     return c;
 }
-
 static void writeSheet(std::ostream& out, const Character& c) {
     auto art = getClassAsciiArt(c.charClass);
     std::string classLine = "Level " + std::to_string(c.level) + " " + getClassName(c.charClass);
     if (!c.subclass.empty()) {
         classLine += " (" + c.subclass + ")";
     }
-
     std::array<std::string, 5> headerLines = {
-        "Name:       " + c.name,
-        "Class:      " + classLine,
-        "Background: " + getBackgroundName(c.background),
-        "HP: " + std::to_string(c.hp)
-            + "   |   AC: " + std::to_string(calculateAC(c))
-            + "   |   Init: " + (c.initiativeBonus >= 0 ? "+" : "") + std::to_string(c.initiativeBonus),
-        "Armor:      " + getArmorName(c.armor) + (c.hasShield ? " + Shield" : "")
+    "Name:       " + c.name,
+    "Class:      " + classLine,
+    "Background: " + getBackgroundName(c.background),
+    "HP: " + std::to_string(c.hp)
+    + "   |   AC: " + std::to_string(calculateAC(c))
+    + "   |   Init: " + (c.initiativeBonus >= 0 ? "+" : "") + std::to_string(c.initiativeBonus),
+    "Armor:      " + getArmorName(c.armor) + (c.hasShield ? " + Shield" : "")
     };
-
     out << "\n============================================================\n";
     for (size_t i = 0; i < 5; ++i) {
         out << art[i] << "   " << headerLines[i] << "\n";
     }
     out << "============================================================\n\n";
-
     out << "ABILITY SCORES\n";
     out << "------------------------------------------------------------\n";
     static const std::array<const char*, 6> labels = { "STR", "DEX", "CON", "INT", "WIS", "CHA" };
@@ -1214,36 +1352,122 @@ static void writeSheet(std::ostream& out, const Character& c) {
             out << "\n";
         }
     }
-
-    out << "\nSKILLS\n";
+    int profBonus = CombatSystem::getProficiencyBonus(c.level);
+    int speed = (c.race == CharacterRace::Goliath) ? 35 : 30;
+    if (c.charClass == CharacterClass::Barbarian && c.level >= 5 &&
+        c.armor != ArmorType::RingMail && c.armor != ArmorType::ChainMail &&
+        c.armor != ArmorType::Splint && c.armor != ArmorType::Plate) {
+        speed += 10;
+    }
+    if (c.charClass == CharacterClass::Monk && c.armor == ArmorType::Unarmored && !c.hasShield) {
+        if (c.level >= 18) speed += 30;
+        else if (c.level >= 14) speed += 25;
+        else if (c.level >= 10) speed += 20;
+        else if (c.level >= 6)  speed += 15;
+        else if (c.level >= 2)  speed += 10;
+    }
+    if (c.charClass == CharacterClass::Ranger && c.level >= 6 &&
+        c.armor != ArmorType::RingMail && c.armor != ArmorType::ChainMail &&
+        c.armor != ArmorType::Splint && c.armor != ArmorType::Plate) {
+        speed += 10;
+    }
+    out << "\nSpeed: " << speed << " ft   |   Proficiency Bonus: +" << profBonus << "\n\n";
+    out << "SAVING THROWS (* = Proficient)\n";
+    out << "------------------------------------------------------------\n";
+    for (int i = 0; i < 6; ++i) {
+        int saveMod = getModifier(c.scores[i]) + (c.savingThrowProfs[i] ? profBonus : 0);
+        std::string cell = std::string(labels[i]) + (c.savingThrowProfs[i] ? "* " : "  ")
+            + (saveMod >= 0 ? "+" : "") + std::to_string(saveMod);
+        out << std::left << std::setw(14) << cell;
+        if (i == 2 || i == 5) {
+            out << "\n";
+        }
+    }
+    out << "\n";
+    bool hasSlots = false;
+    for (int count : c.spellSlots) {
+        if (count > 0) {
+            hasSlots = true;
+            break;
+        }
+    }
+    if (hasSlots) {
+        out << (c.charClass == CharacterClass::Warlock ? "PACT MAGIC SLOTS\n" : "SPELL SLOTS\n");
+        out << "------------------------------------------------------------\n";
+        for (int i = 0; i < 9; ++i) {
+            if (c.spellSlots[i] > 0) {
+                out << "  L" << (i + 1) << ": " << c.spellSlots[i];
+            }
+        }
+        out << "\n\n";
+    }
+    out << "SKILLS\n";
     out << "------------------------------------------------------------\n";
     for (size_t i = 0; i < c.skillProfs.size(); ++i) {
         if (i > 0) out << ", ";
         out << c.skillProfs[i];
     }
     out << "\n\n";
-
     out << "ORIGIN FEATS\n";
     out << "------------------------------------------------------------\n";
+    int strMod = getModifier(c.scores[STR]);
+    std::mt19937 featRng(static_cast<unsigned int>(
+        std::hash<std::string>{}(c.name) ^ (static_cast<size_t>(c.level) * 2654435761u)
+        ));
+    static const std::vector<std::string> artisanTools = {
+    "Alchemist's Supplies", "Brewer's Supplies", "Calligrapher's Supplies",
+    "Carpenter's Tools", "Cartographer's Tools", "Cobbler's Tools",
+    "Cook's Utensils", "Glassblower's Tools", "Jeweler's Tools",
+    "Leatherworker's Tools", "Mason's Tools", "Painter's Supplies",
+    "Potter's Tools", "Smith's Tools", "Tinker's Tools",
+    "Weaver's Tools", "Woodcarver's Tools"
+    };
+    static const std::vector<std::string> musicalInstruments = {
+    "Bagpipes", "Drum", "Dulcimer", "Flute", "Horn",
+    "Lute", "Lyre", "Pan Flute", "Shawm", "Viol"
+    };
     for (OriginFeat feat : c.originFeats) {
         out << "  - " << getOriginFeatName(feat) << "\n";
+        if (feat == OriginFeat::Lucky) {
+            out << "      Luck Points: " << profBonus << " / Long Rest\n";
+        }
+        else if (feat == OriginFeat::TavernBrawler) {
+            int hitBonus = strMod + profBonus;
+            out << "      Unarmed Strike: "
+                << (hitBonus >= 0 ? "+" : "") << hitBonus << " to hit | 1d4"
+                << (strMod >= 0 ? "+" : "") << strMod
+                << " Bludgeoning (reroll 1s, Push 5 ft 1/turn)\n";
+        }
+        else if (feat == OriginFeat::Crafter) {
+            auto pickedTools = pickRandomItems(artisanTools, 3, featRng);
+            out << "      Artisan's Tools: "
+                << pickedTools[0] << ", " << pickedTools[1] << ", " << pickedTools[2]
+                << " | 20% nonmagical gear discount\n";
+        }
+        else if (feat == OriginFeat::Healer) {
+            out << "      Battle Medic: 1d4 + " << profBonus
+                << " HP (uses Healer's Kit, reroll 1s)\n";
+        }
+        else if (feat == OriginFeat::Musician) {
+            auto pickedInstruments = pickRandomItems(musicalInstruments, 3, featRng);
+            out << "      Musical Instruments: "
+                << pickedInstruments[0] << ", " << pickedInstruments[1] << ", " << pickedInstruments[2]
+                << " | Inspire up to " << profBonus << " allies after Rest\n";
+        }
     }
     out << "\n";
-
     out << "SPECIES TRAITS\n";
     out << "------------------------------------------------------------\n";
     for (const auto& trait : c.raceFeatures) {
         out << "  - " << trait << "\n";
     }
     out << "\n";
-
     out << "CLASS FEATURES\n";
     out << "------------------------------------------------------------\n";
     for (const auto& feature : c.features) {
         out << "  - " << feature << "\n";
     }
     out << "\n";
-
     if (!c.preparedSpells.empty()) {
         out << "PREPARED SPELLS\n";
         out << "------------------------------------------------------------\n";
@@ -1253,11 +1477,9 @@ static void writeSheet(std::ostream& out, const Character& c) {
         out << "\n";
     }
 }
-
 void printSheet(const Character& c) {
     writeSheet(std::cout, c);
 }
-
 void saveSheetToFile(const Character& c) {
     std::string filename = (c.name.empty() ? "character" : c.name) + "_sheet.txt";
     std::ofstream file(filename);
