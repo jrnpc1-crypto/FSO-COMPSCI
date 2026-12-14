@@ -44,14 +44,30 @@ enum class CharacterBackground {
     Guard,
     Guide,
     Sage,
-    Soldier
+    Soldier,
+    Artisan,
+    Charlatan,
+    Entertainer,
+    Farmer,
+    Hermit,
+    Merchant,
+    Noble,
+    Sailor,
+    Scribe,
+    Wayfarer
 };
 
 enum class OriginFeat {
     Alert = 1,
     MagicInitiate,
     SavageAttacker,
-    Tough
+    Tough,
+    Crafter,
+    Healer,
+    Lucky,
+    Musician,
+    Skilled,
+    TavernBrawler
 };
 
 struct Character {

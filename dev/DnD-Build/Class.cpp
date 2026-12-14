@@ -5,18 +5,23 @@
 #include <iostream>
 #include <limits>
 #include <numeric>
+#include <iomanip>
+#include <functional>
 
+// Rolls 4D6s, drops the lowest, and returns the sum of the highest three
 int roll4d6DropLowest(std::mt19937& rng) {
     std::uniform_int_distribution<int> d6(1, 6);
     std::array<int, 4> rolls = { d6(rng), d6(rng), d6(rng), d6(rng) };
-    std::sort(rolls.begin(), rolls.end());
-    return std::accumulate(rolls.begin() + 1, rolls.end(), 0);
+    std::sort(rolls.begin(), rolls.end()); // Sort ascending so index 0 is the lowest roll
+    return std::accumulate(rolls.begin() + 1, rolls.end(), 0); // Sum indices 1, 2, and 3
 }
 
+// Calculates the standard DnD ability modifier from an ability score 
 int getModifier(int score) {
     return (int)std::floor((score - 10) / 2.0);
 }
 
+// Converts a CharacterClass enum into a human-readable class name
 std::string getClassName(CharacterClass cClass) {
     switch (cClass) {
     case CharacterClass::Barbarian: return "Barbarian";
@@ -35,6 +40,117 @@ std::string getClassName(CharacterClass cClass) {
     }
 }
 
+// Returns 5 fixed-width (13-char) ASCII art rows identifying the character's class
+std::array<std::string, 5> getClassAsciiArt(CharacterClass cClass) {
+    switch (cClass) {
+    case CharacterClass::Barbarian:
+        return {
+            R"(   /\_/\     )",
+            R"(  ( > < ) _  )",
+            R"(   /|_|\=(_)=)",
+            R"(  / | | \ |  )",
+            R"( [BARBARIAN] )"
+        };
+    case CharacterClass::Bard:
+        return {
+            R"(     _       )",
+            R"(    / \      )",
+            R"(   |o o| /)  )",
+            R"(    \_/==((  )",
+            R"(   [ BARD ]  )"
+        };
+    case CharacterClass::Cleric:
+        return {
+            R"(      |      )",
+            R"(    --+--    )",
+            R"(      |      )",
+            R"(   |_____|   )",
+            R"(  [ CLERIC ] )"
+        };
+    case CharacterClass::Druid:
+        return {
+            R"(     .-.     )",
+            R"(    (   )    )",
+            R"(   '-.-'-'   )",
+            R"(     \|/     )",
+            R"(   [ DRUID ] )"
+        };
+    case CharacterClass::Fighter:
+        return {
+            R"(      ^      )",
+            R"(     /|\     )",
+            R"(     | |     )",
+            R"(    ==+==    )",
+            R"(  [ FIGHTER] )"
+        };
+    case CharacterClass::Monk:
+        return {
+            R"(     (_)     )",
+            R"(    --|--    )",
+            R"(     / \     )",
+            R"(    _/ \_    )",
+            R"(   [ MONK ]  )"
+        };
+    case CharacterClass::Paladin:
+        return {
+            R"(    _____    )",
+            R"(   |  |  |   )",
+            R"(   |--+--|   )",
+            R"(    \_|_/    )",
+            R"(  [ PALADIN] )"
+        };
+    case CharacterClass::Ranger:
+        return {
+            R"(     (\      )",
+            R"(      \\     )",
+            R"(   ===>>-->  )",
+            R"(      //     )",
+            R"(  [ RANGER ] )"
+        };
+    case CharacterClass::Rogue:
+        return {
+            R"(     /\      )",
+            R"(    /  \     )",
+            R"(    |  |     )",
+            R"(   ==++==    )",
+            R"(   [ ROGUE ] )"
+        };
+    case CharacterClass::Sorcerer:
+        return {
+            R"(    *  *     )",
+            R"(   ( /\ )    )",
+            R"(    \  /     )",
+            R"(     ||      )",
+            R"(  [SORCERER] )"
+        };
+    case CharacterClass::Warlock:
+        return {
+            R"(     .-.     )",
+            R"(    ( o )    )",
+            R"(     '-'     )",
+            R"(   * /|\ *   )",
+            R"(  [ WARLOCK] )"
+        };
+    case CharacterClass::Wizard:
+        return {
+            R"(      /\     )",
+            R"(     /  \    )",
+            R"(   _/____\_  )",
+            R"(    (o  o)   )",
+            R"(  [ WIZARD ] )"
+        };
+    default:
+        return {
+            R"(             )",
+            R"(    [ ? ]    )",
+            R"(             )",
+            R"(             )",
+            R"( [ADVENTURER])"
+        };
+    }
+}
+
+//ArmorType enum to a display string showing armor name and weight category
 std::string getArmorName(ArmorType armor) {
     switch (armor) {
     case ArmorType::Unarmored:      return "Unarmored";
@@ -53,6 +169,7 @@ std::string getArmorName(ArmorType armor) {
     }
 }
 
+// Character Background enum display name
 std::string getBackgroundName(CharacterBackground bg) {
     switch (bg) {
     case CharacterBackground::Acolyte:  return "Acolyte";
@@ -65,6 +182,7 @@ std::string getBackgroundName(CharacterBackground bg) {
     }
 }
 
+//Origin Feat Enum, its name and brief summary
 std::string getOriginFeatName(OriginFeat feat) {
     switch (feat) {
     case OriginFeat::Alert:          return "Alert (+PB to Initiative, swap Initiative with willing ally)";
@@ -75,6 +193,7 @@ std::string getOriginFeatName(OriginFeat feat) {
     }
 }
 
+//a numbered menu of all 12 classes 
 CharacterClass chooseClass() {
     int choice = 0;
 
@@ -94,17 +213,20 @@ CharacterClass chooseClass() {
         std::cout << "12. Wizard    (d6 Hit Die)\n";
         std::cout << "Enter choice (1-12): ";
 
+        // Ensure input is within range of 1-12, then clear trailing newline
         if (std::cin >> choice && choice >= 1 && choice <= 12) {
             std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
             return (CharacterClass)choice;
         }
 
+        //Reset stream and flushs invalid input
         std::cout << "Invalid selection. Please enter a number from 1 to 12.\n";
         std::cin.clear();
         std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
     }
 }
 
+//The 4 official DnS PHB 5e (2024) subclasses for each class
 std::string chooseSubclass(CharacterClass cClass) {
     std::array<std::string, 4> options;
 
@@ -146,7 +268,6 @@ std::string chooseSubclass(CharacterClass cClass) {
         options = { "Abjurer", "Diviner", "Evoker", "Illusionist" };
         break;
     }
-
     int choice = 0;
     while (true) {
         std::cout << "\nChoose a 2024 " << getClassName(cClass) << " Subclass:\n";
@@ -154,18 +275,16 @@ std::string chooseSubclass(CharacterClass cClass) {
             std::cout << (i + 1) << ". " << options.at(i) << "\n";
         }
         std::cout << "Enter choice (1-4): ";
-
         if (std::cin >> choice && choice >= 1 && choice <= 4) {
             std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-            return options.at(choice - 1);
+            return options.at(choice - 1); // Convert 1-based user choice to 0-based array index
         }
-
         std::cout << "Invalid selection. Please enter a number from 1 to 4.\n";
         std::cin.clear();
         std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
     }
 }
-
+//The menu of 2024 backgrounds
 CharacterBackground chooseBackground() {
     int choice = 0;
     while (true) {
@@ -177,18 +296,17 @@ CharacterBackground chooseBackground() {
         std::cout << " 5. Sage     (+2 INT, +1 WIS | Origin Feat: Magic Initiate)\n";
         std::cout << " 6. Soldier  (+2 STR, +1 CON | Origin Feat: Savage Attacker)\n";
         std::cout << "Enter choice (1-6): ";
-
         if (std::cin >> choice && choice >= 1 && choice <= 6) {
             std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
             return static_cast<CharacterBackground>(choice);
         }
-
         std::cout << "Invalid selection. Please enter a number from 1 to 6.\n";
         std::cin.clear();
         std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
     }
 }
-
+//Human characters get to pick a second Origin Feat,
+//Stopped from selecting the same feat.
 OriginFeat chooseExtraOriginFeat(OriginFeat alreadyChosen) {
     int choice = 0;
     while (true) {
@@ -198,23 +316,23 @@ OriginFeat chooseExtraOriginFeat(OriginFeat alreadyChosen) {
         std::cout << " 3. Savage Attacker (Reroll weapon damage dice once per turn)\n";
         std::cout << " 4. Tough          (+2 HP per character level)\n";
         std::cout << "Enter choice (1-4): ";
-
         if (std::cin >> choice && choice >= 1 && choice <= 4) {
             std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
             OriginFeat picked = static_cast<OriginFeat>(choice);
+            // Reject duplicate Origin Feats and re-prompt
             if (picked == alreadyChosen) {
                 std::cout << "You already have that Origin Feat from your Background! Pick a different one.\n";
                 continue;
             }
             return picked;
         }
-
+        // Clear invalid input and flushes the stream buffer
         std::cout << "Invalid selection. Please enter a number from 1 to 4.\n";
         std::cin.clear();
         std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
     }
 }
-
+//Ask the user to enter a valid number between 1 and 20
 int chooseLevel() {
     int level = 1;
     while (true) {
@@ -228,11 +346,11 @@ int chooseLevel() {
         std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
     }
 }
-
+// Displays armor options.
 ArmorType chooseArmor(bool& hasShield) {
     int choice = 0;
     ArmorType chosen = ArmorType::Unarmored;
-
+    // Loop until a valid armor option (1-12) is entered
     while (true) {
         std::cout << "\nChoose Armor:\n";
         std::cout << " 1. Unarmored       (10 + DEX, or Class Unarmored Defense)\n";
@@ -257,6 +375,7 @@ ArmorType chooseArmor(bool& hasShield) {
         std::cin.clear();
         std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
     }
+    // Ask whether to equip a shield.
     char shieldChoice = 'n';
     std::cout << "Equip a Shield (+2 AC)? (y/n): ";
     std::cin >> shieldChoice;
@@ -264,45 +383,56 @@ ArmorType chooseArmor(bool& hasShield) {
     hasShield = (shieldChoice == 'y' || shieldChoice == 'Y');
     return chosen;
 }
+// Calculates the Armor Class (AC) based on armor, Dexterity, Unarmored Defense, and shield
 int calculateAC(const Character& c) {
+    // Pre-calculate relevant ability modifiers
     int dexMod = getModifier(c.scores.at(DEX));
     int conMod = getModifier(c.scores.at(CON));
     int wisMod = getModifier(c.scores.at(WIS));
     int chaMod = getModifier(c.scores.at(CHA));
+    // Default baseline AC
     int ac = 10 + dexMod;
     switch (c.armor) {
     case ArmorType::Unarmored:
+        // Apply 2024 class/subclass Unarmored Defense formulas, if eligible
         if (c.charClass == CharacterClass::Barbarian) {
             ac = 10 + dexMod + conMod;
         }
         else if (c.charClass == CharacterClass::Monk && !c.hasShield) {
+            // Monk Unarmored Defense only applies when not using a shield
             ac = 10 + dexMod + wisMod;
         }
         else if (c.subclass == "Draconic Sorcery") {
             ac = 10 + dexMod + chaMod;
         }
         break;
+        // Light Armor: Base AC + Dexterity modifier
     case ArmorType::Leather:        ac = 11 + dexMod; break;
     case ArmorType::StuddedLeather: ac = 12 + dexMod; break;
+        // Medium Armor: Base AC + Dexterity modifier, capped at +2
     case ArmorType::Hide:           ac = 12 + std::min(dexMod, 2); break;
     case ArmorType::ChainShirt:     ac = 13 + std::min(dexMod, 2); break;
     case ArmorType::ScaleMail:      ac = 14 + std::min(dexMod, 2); break;
     case ArmorType::Breastplate:    ac = 14 + std::min(dexMod, 2); break;
     case ArmorType::HalfPlate:      ac = 15 + std::min(dexMod, 2); break;
+        // Heavy Armor: Flat AC (no modifier applied)
     case ArmorType::RingMail:       ac = 14; break;
     case ArmorType::ChainMail:      ac = 16; break;
     case ArmorType::Splint:         ac = 17; break;
     case ArmorType::Plate:          ac = 18; break;
     }
+    // Add +2 AC bonus if a shield is equipped
     if (c.hasShield) {
         ac += 2;
     }
     return ac;
 }
+// Populates the character's 9 spell slot levels based on class, subclass, and level
 void applySpellSlots(Character& c) {
+    // Reset all spell slot counts 
     c.spellSlots.fill(0);
     int lvl = c.level;
-    // 2024 Full Casters: Bard, Cleric, Druid, Sorcerer, Wizard
+    //Full Casters (Bard, Cleric, Druid, Sorcerer, Wizard): 20 levels x 9 spell slot levels
     static const std::array<std::array<int, 9>, 20> fullCasterTable = { {
     { 2,0,0,0,0,0,0,0,0 },{ 3,0,0,0,0,0,0,0,0 },{ 4,2,0,0,0,0,0,0,0 },{ 4,3,0,0,0,0,0,0,0 },
     { 4,3,2,0,0,0,0,0,0 },{ 4,3,3,0,0,0,0,0,0 },{ 4,3,3,1,0,0,0,0,0 },{ 4,3,3,2,0,0,0,0,0 },
@@ -310,7 +440,7 @@ void applySpellSlots(Character& c) {
     { 4,3,3,3,2,1,1,0,0 },{ 4,3,3,3,2,1,1,0,0 },{ 4,3,3,3,2,1,1,1,0 },{ 4,3,3,3,2,1,1,1,0 },
     { 4,3,3,3,2,1,1,1,1 },{ 4,3,3,3,3,1,1,1,1 },{ 4,3,3,3,3,2,1,1,1 },{ 4,3,3,3,3,2,2,1,1 }
     } };
-    // 2024 Half Casters: Paladin, Ranger (Start casting at Level 1 in 2024 rules)
+    //Half Casters (Paladin, Ranger): Gain spell slots starting at Level 1
     static const std::array<std::array<int, 9>, 20> halfCasterTable = { {
     { 2,0,0,0,0,0,0,0,0 },{ 2,0,0,0,0,0,0,0,0 },{ 3,0,0,0,0,0,0,0,0 },{ 3,0,0,0,0,0,0,0,0 },
     { 4,2,0,0,0,0,0,0,0 },{ 4,2,0,0,0,0,0,0,0 },{ 4,3,0,0,0,0,0,0,0 },{ 4,3,0,0,0,0,0,0,0 },
@@ -331,14 +461,14 @@ void applySpellSlots(Character& c) {
         c.spellSlots = halfCasterTable[lvl - 1];
         break;
     case CharacterClass::Warlock: {
-        // 2024 Pact Magic: 1 slot at L1, 2 at L2-10, 3 at L11-16, 4 at L17-20
+        //Pact Magic: All slots share the same slot level 
         int pactCount = (lvl == 1) ? 1 : (lvl <= 10) ? 2 : (lvl <= 16) ? 3 : 4;
         int pactLevel = std::min(5, (lvl + 1) / 2);
         c.spellSlots[pactLevel - 1] = pactCount;
         break;
     }
     default:
-        // Eldritch Knight / Arcane Trickster (1/3 Casters starting at Level 3)
+        // 1/3 Casters (Eldritch Knight / Arcane Trickster)
         if ((c.subclass == "Eldritch Knight" || c.subclass == "Arcane Trickster") && lvl >= 3) {
             int effLvl = std::max(1, lvl / 3);
             c.spellSlots = fullCasterTable[effLvl - 1];
@@ -347,10 +477,11 @@ void applySpellSlots(Character& c) {
         break;
     }
 }
+//Background ability score increases (capped at 20) and assigns Origin Feats
 void applyBackgroundAndFeats(Character& c) {
     c.originFeats.clear();
     OriginFeat bgFeat = OriginFeat::SavageAttacker;
-    // Apply 2024 Background +2 / +1 Ability Score Increases & Origin Feat
+    // Apply 2024 Background +2 / +1 Ability Score Increases (capped at 20) & corresponding Origin Feat
     switch (c.background) {
     case CharacterBackground::Acolyte:
         c.scores[WIS] = std::min(20, c.scores[WIS] + 2);
@@ -383,21 +514,25 @@ void applyBackgroundAndFeats(Character& c) {
         bgFeat = OriginFeat::SavageAttacker;
         break;
     }
+    //Store the Origin Feat
     c.originFeats.push_back(bgFeat);
-    // Humans gain a second Origin Feat via Versatile
+    // Humans gain a second, non-duplicate Origin Feat via their Versatile trait
     if (c.race == CharacterRace::Human) {
         c.originFeats.push_back(chooseExtraOriginFeat(bgFeat));
     }
 }
+// Assigns Saving Throw and Skill proficiencies from Background, Class, Species, and high-level features
 void applyProficiencies(Character& c, std::mt19937& rng) {
+    // Reset all saving throws and skill proficiencies before populating
     c.savingThrowProfs.fill(false);
     c.skillProfs.clear();
+    //Insert a skill only if the character isn't already proficient in it
     auto addSkill = [&](const std::string& skill) {
         if (std::find(c.skillProfs.begin(), c.skillProfs.end(), skill) == c.skillProfs.end()) {
             c.skillProfs.push_back(skill);
         }
         };
-    // 1. 2024 Background Skill Proficiencies (2 fixed skills per Background)
+    // 1. Background Skill Proficiencies 
     switch (c.background) {
     case CharacterBackground::Acolyte:
         addSkill("Insight");
@@ -424,7 +559,7 @@ void applyProficiencies(Character& c, std::mt19937& rng) {
         addSkill("Intimidation");
         break;
     }
-    // 2. 2024 Class Saving Throws & Class Skill Pool
+    // 2. Class Saving Throws & Class Skill Pool 
     std::vector<std::string> classSkillPool;
     size_t classSkillCount = 2;
     switch (c.charClass) {
@@ -492,29 +627,34 @@ void applyProficiencies(Character& c, std::mt19937& rng) {
         classSkillPool = { "Arcana", "History", "Insight", "Investigation", "Medicine", "Nature", "Religion" };
         break;
     }
-    // 3. Human Skillful Trait (+1 any skill)
+    // 3. Human Skill Trait: 
     if (c.race == CharacterRace::Human) {
         classSkillCount += 1;
         classSkillPool.push_back("Perception");
         classSkillPool.push_back("Persuasion");
         classSkillPool.push_back("Stealth");
     }
+    // Shuffle the skill pool and add unique skills until reaching 2 (background) + classSkillCount
     std::shuffle(classSkillPool.begin(), classSkillPool.end(), rng);
     size_t targetTotal = 2 + classSkillCount;
     for (const auto& candidate : classSkillPool) {
         if (c.skillProfs.size() >= targetTotal) break;
         addSkill(candidate);
     }
-    // High-level 2024 class save upgrades (Monk L14 Disciplined Survivor, Rogue L15 Slippery Mind)
+    // 4. High-level class saving throw upgrades
+    // Monk Level 14 (Disciplined Survivor): Proficiency in all six saving throws
     if (c.charClass == CharacterClass::Monk && c.level >= 14) {
         c.savingThrowProfs.fill(true);
     }
+    // Rogue Level 15 (Slippery Mind): Additional proficiency in Wisdom and Charisma saves
     if (c.charClass == CharacterClass::Rogue && c.level >= 15) {
         c.savingThrowProfs[WIS] = true;
         c.savingThrowProfs[CHA] = true;
     }
+    // Alphabetize final skill proficiencies for clean sheet display
     std::sort(c.skillProfs.begin(), c.skillProfs.end());
 }
+// Populates the character's racial/species traits
 void applyRaceFeatures(Character& c) {
     c.raceFeatures.clear();
     int lvl = c.level;
@@ -522,6 +662,7 @@ void applyRaceFeatures(Character& c) {
     case CharacterRace::Dragonborn:
         c.raceFeatures.push_back("Draconic Ancestry, Damage Resistance, Darkvision (60 ft)");
         c.raceFeatures.push_back("Breath Weapon (1d10 elemental cone/line; scales at L5, L11, L17)");
+        // Level 5 unlocks Draconic Flight
         if (lvl >= 5) c.raceFeatures.push_back("Draconic Flight (Spectral wings for 10 min once per Long Rest)");
         break;
     case CharacterRace::Dwarf:
@@ -531,6 +672,7 @@ void applyRaceFeatures(Character& c) {
     case CharacterRace::Elf:
         c.raceFeatures.push_back("Darkvision (60 ft), Fey Ancestry (Advantage vs Charmed), Trance (4-hr Long Rest)");
         c.raceFeatures.push_back("Elven Lineage (Drow, High Elf, or Wood Elf cantrip & traits), Keen Senses");
+        // Levels 3 and 5 unlock lineage-specific innate spells
         if (lvl >= 3) c.raceFeatures.push_back("Elven Lineage L3 Spell (Faerie Fire, Detect Magic, or Longstrider)");
         if (lvl >= 5) c.raceFeatures.push_back("Elven Lineage L5 Spell (Darkness, Misty Step, or Pass without Trace)");
         break;
@@ -549,23 +691,27 @@ void applyRaceFeatures(Character& c) {
     case CharacterRace::Tiefling:
         c.raceFeatures.push_back("Darkvision (60 ft), Otherworldly Presence (Thaumaturgy cantrip)");
         c.raceFeatures.push_back("Fiendish Legacy (Abyssal, Chthonic, or Infernal resistance + cantrip)");
+        // Levels 3 and 5 unlock innate spells tied to the chosen Fiendish Legacy
         if (lvl >= 3) c.raceFeatures.push_back("Fiendish Legacy L3 Spell (Ray of Sickness, False Life, or Hellish Rebuke)");
         if (lvl >= 5) c.raceFeatures.push_back("Fiendish Legacy L5 Spell (Hold Person, Ray of Enfeeblement, or Darkness)");
         break;
     default:
+        // Fallback traits for legacy/custom lineages (such as Half-Elf or Half-Orc)
         c.raceFeatures.push_back("Darkvision (60 ft), Versatile Ancestry & Lineage Traits");
         break;
     }
 }
+//PHB 2024 class features 
 void applyClassFeatures(Character& c) {
     c.features.clear();
     int lvl = c.level;
-    // Universal 2024 ASI / Feat milestones
+    // 1. Universal 2024 Ability Score Improvement (ASI) / Feat milestones shared by all classes
     if (lvl >= 4)  c.features.push_back("Level 4: Ability Score Improvement / General Feat");
     if (lvl >= 8)  c.features.push_back("Level 8: Ability Score Improvement / General Feat");
     if (lvl >= 12) c.features.push_back("Level 12: Ability Score Improvement / General Feat");
     if (lvl >= 16) c.features.push_back("Level 16: Ability Score Improvement / General Feat");
     if (lvl >= 19) c.features.push_back("Level 19: Epic Boon Feat");
+    //2. Class-specific progression milestones
     switch (c.charClass) {
     case CharacterClass::Barbarian:
         if (lvl >= 1)  c.features.push_back("Rage, Unarmored Defense, Weapon Mastery (2)");
@@ -579,7 +725,7 @@ void applyClassFeatures(Character& c) {
         if (lvl >= 15) c.features.push_back("Persistent Rage");
         if (lvl >= 17) c.features.push_back("Improved Brutal Strike (+2d10)");
         if (lvl >= 18) c.features.push_back("Indomitable Might");
-        if (lvl >= 20) c.features.push_back("Primal Champion (+4 STR & CON, max 25)");
+        if (lvl >= 20) c.features.push_back("Primal Champion (+4 STR & CON, max 25)"); // Capstone stat boost
         break;
     case CharacterClass::Bard:
         if (lvl >= 1)  c.features.push_back("Bardic Inspiration (d6), Spellcasting");
@@ -618,11 +764,11 @@ void applyClassFeatures(Character& c) {
         if (lvl >= 2)  c.features.push_back("Action Surge (1/rest), Tactical Mind");
         if (lvl >= 3)  c.features.push_back("Subclass: " + c.subclass);
         if (lvl >= 5)  c.features.push_back("Extra Attack, Tactical Shift");
-        if (lvl >= 6)  c.features.push_back("Level 6: Bonus Fighter ASI / Feat");
+        if (lvl >= 6)  c.features.push_back("Level 6: Bonus Fighter ASI / Feat"); // Fighter extra ASI
         if (lvl >= 9)  c.features.push_back("Indomitable (1/day), Tactical Master");
         if (lvl >= 11) c.features.push_back("Two Extra Attacks (3 attacks/Action)");
         if (lvl >= 13) c.features.push_back("Indomitable (2/day), Studied Attacks");
-        if (lvl >= 14) c.features.push_back("Level 14: Bonus Fighter ASI / Feat");
+        if (lvl >= 14) c.features.push_back("Level 14: Bonus Fighter ASI / Feat"); // Fighter extra ASI
         if (lvl >= 17) c.features.push_back("Action Surge (2/rest), Indomitable (3/day)");
         if (lvl >= 20) c.features.push_back("Three Extra Attacks (4 attacks/Action)");
         break;
@@ -642,7 +788,7 @@ void applyClassFeatures(Character& c) {
         if (lvl >= 15) c.features.push_back("Perfect Focus");
         if (lvl >= 17) c.features.push_back("Martial Arts (1d12)");
         if (lvl >= 18) c.features.push_back("Superior Defense");
-        if (lvl >= 20) c.features.push_back("Body and Mind (+4 DEX & WIS, max 25)");
+        if (lvl >= 20) c.features.push_back("Body and Mind (+4 DEX & WIS, max 25)"); // Capstone stat boost
         break;
     case CharacterClass::Paladin:
         if (lvl >= 1)  c.features.push_back("Lay on Hands, Spellcasting, Weapon Mastery (2)");
@@ -677,7 +823,7 @@ void applyClassFeatures(Character& c) {
         if (lvl >= 5)  c.features.push_back("Cunning Strike, Uncanny Dodge (Sneak Attack 3d6)");
         if (lvl >= 6)  c.features.push_back("Expertise (2 more skills)");
         if (lvl >= 7)  c.features.push_back("Evasion, Reliable Talent");
-        if (lvl >= 10) c.features.push_back("Level 10: Bonus Rogue ASI / Feat");
+        if (lvl >= 10) c.features.push_back("Level 10: Bonus Rogue ASI / Feat"); // Rogue extra ASI
         if (lvl >= 11) c.features.push_back("Improved Cunning Strike (Sneak Attack 6d6)");
         if (lvl >= 14) c.features.push_back("Devious Strikes");
         if (lvl >= 15) c.features.push_back("Slippery Mind (WIS & CHA save proficiency)");
@@ -716,8 +862,10 @@ void applyClassFeatures(Character& c) {
         if (lvl >= 20) c.features.push_back("Signature Spells");
         break;
     }
+    // Alphabetize unlocked class features and ASI milestones for cleaner output
     std::sort(c.features.begin(), c.features.end());
 }
+//Randomly picks item from a pool
 template <typename T>
 std::vector<T> pickRandomItems(std::vector<T> pool, size_t count, std::mt19937& rng) {
     if (pool.empty() || count == 0) return {};
@@ -727,28 +875,37 @@ std::vector<T> pickRandomItems(std::vector<T> pool, size_t count, std::mt19937& 
     }
     return pool;
 }
+// Applies active mechanical bonuses from Origin Feats (HP, Initiative, and Magic Initiate spells)
 void applyOriginFeatEffects(Character& c) {
     int profBonus = CombatSystem::getProficiencyBonus(c.level);
+    // Base Initiative starts as Dexterity modifier before feat bonuses
     c.initiativeBonus = getModifier(c.scores.at(DEX));
     for (OriginFeat feat : c.originFeats) {
         if (feat == OriginFeat::Tough) {
+            // Tough grants +2 Max HP per character level
             c.hp += (2 * c.level);
         }
         else if (feat == OriginFeat::Alert) {
+            // Alert adds Proficiency Bonus to Initiative rolls
             c.initiativeBonus += profBonus;
         }
         else if (feat == OriginFeat::MagicInitiate) {
+            // Grant a spellcasting ability (INT for Sage, otherwise WIS) 
             if (c.spellcastingAbility == SpellAbility::NONE) {
                 c.spellcastingAbility = (c.background == CharacterBackground::Sage) ? SpellAbility::INT : SpellAbility::WIS;
             }
+            //default Magic Initiate cantrip and 1st-level reaction spell
             c.preparedSpells.push_back({ "Guidance (Magic Initiate)", 0, ActionEconomy::Action,   false, SpellAbility::NONE, "", "Utility", true });
             c.preparedSpells.push_back({ "Shield (Magic Initiate)",   1, ActionEconomy::Reaction, false, SpellAbility::NONE, "", "+5 AC",   false });
         }
     }
 }
+//The character's prepared/known cantrips and leveled spells
 void refreshClassSpells(Character& c, std::mt19937& rng) {
     c.preparedSpells.clear();
+    // Non-spellcasting classes exit immediately
     if (c.spellcastingAbility == SpellAbility::NONE) return;
+    // Determine the highest spell slot level (1-9) the character currently has access to
     int maxSlotLevel = 0;
     for (int i = 8; i >= 0; --i) {
         if (c.spellSlots[i] > 0) {
@@ -756,6 +913,7 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
             break;
         }
     }
+    // Pools of cantrips and leveled spells for the character's class
     std::vector<Spell> cantripPool;
     std::vector<Spell> leveledPool;
     switch (c.charClass) {
@@ -818,6 +976,7 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
         };
         break;
     case CharacterClass::Paladin:
+        // Half-casters (Paladin/Ranger) 
         leveledPool = {
         { "Divine Smite",     1, ActionEconomy::BonusAction, false, SpellAbility::NONE, "2d8",  "Radiant", false },
         { "Searing Smite",    1, ActionEconomy::BonusAction, false, SpellAbility::NONE, "1d6",  "Fire",    true },
@@ -875,390 +1034,445 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
         if (c.level >= 15) leveledPool.push_back({ "Maddening Darkness (Arcanum)", 8, ActionEconomy::Action,   false, SpellAbility::WIS,  "8d8", "Psychic", true });
         if (c.level >= 17) leveledPool.push_back({ "Foresight (Arcanum)",          9, ActionEconomy::Action,   false, SpellAbility::NONE, "",    "Buff",    false });
         break;
-    case CharacterClass::Wizard:
-    default:
-        cantripPool = {
-        { "Fire Bolt",    0, ActionEconomy::Action, true,  SpellAbility::NONE, "1d10", "Fire",    false },
-        { "Ray of Frost", 0, ActionEconomy::Action, true,  SpellAbility::NONE, "1d8",  "Cold",    false },
-        { "Mind Sliver",  0, ActionEconomy::Action, false, SpellAbility::INT,  "1d6",  "Psychic", false }
-        };
-        leveledPool = {
-        { "Magic Missile",        1, ActionEconomy::Action,      false, SpellAbility::NONE, "3d4+3",   "Force",     false },
-        { "Chromatic Orb",        1, ActionEconomy::Action,      true,  SpellAbility::NONE, "3d8",     "Elemental", false },
-        { "Misty Step",           2, ActionEconomy::BonusAction, false, SpellAbility::NONE, "",        "Utility",   false },
-        { "Fireball",             3, ActionEconomy::Action,      false, SpellAbility::DEX,  "8d6",     "Fire",      false },
-        { "Greater Invisibility", 4, ActionEconomy::Action,      false, SpellAbility::NONE, "",        "Buff",      true },
-        { "Wall of Force",        5, ActionEconomy::Action,      false, SpellAbility::NONE, "",        "Control",   true },
-        { "Disintegrate",         6, ActionEconomy::Action,      false, SpellAbility::DEX,  "10d6+40", "Force",     false },
-        { "Teleport",             7, ActionEconomy::Action,      false, SpellAbility::NONE, "",        "Utility",   false },
-        { "Maze",                 8, ActionEconomy::Action,      false, SpellAbility::INT,  "",        "Control",   true },
-        { "Wish",                 9, ActionEconomy::Action,      false, SpellAbility::NONE, "",        "Reality",   false }
-        };
-        break;
-    }
-    std::vector<Spell> unlockedSpells;
-    for (const auto& sp : leveledPool) {
-        if (sp.level <= maxSlotLevel || (c.charClass == CharacterClass::Warlock && sp.level >= 6)) {
-            unlockedSpells.push_back(sp);
+            case CharacterClass::Wizard:
+            default:
+                // Wizard spell list
+                cantripPool = {
+                { "Fire Bolt",    0, ActionEconomy::Action, true,  SpellAbility::NONE, "1d10", "Fire",    false },
+                { "Ray of Frost", 0, ActionEconomy::Action, true,  SpellAbility::NONE, "1d8",  "Cold",    false },
+                { "Mind Sliver",  0, ActionEconomy::Action, false, SpellAbility::INT,  "1d6",  "Psychic", false }
+                };
+                leveledPool = {
+                { "Magic Missile",        1, ActionEconomy::Action,      false, SpellAbility::NONE, "3d4+3",   "Force",     false },
+                { "Chromatic Orb",        1, ActionEconomy::Action,      true,  SpellAbility::NONE, "3d8",     "Elemental", false },
+                { "Misty Step",           2, ActionEconomy::BonusAction, false, SpellAbility::NONE, "",        "Utility",   false },
+                { "Fireball",             3, ActionEconomy::Action,      false, SpellAbility::DEX,  "8d6",     "Fire",      false },
+                { "Greater Invisibility", 4, ActionEconomy::Action,      false, SpellAbility::NONE, "",        "Buff",      true },
+                { "Wall of Force",        5, ActionEconomy::Action,      false, SpellAbility::NONE, "",        "Control",   true },
+                { "Disintegrate",         6, ActionEconomy::Action,      false, SpellAbility::DEX,  "10d6+40", "Force",     false },
+                { "Teleport",             7, ActionEconomy::Action,      false, SpellAbility::NONE, "",        "Utility",   false },
+                { "Maze",                 8, ActionEconomy::Action,      false, SpellAbility::INT,  "",        "Control",   true },
+                { "Wish",                 9, ActionEconomy::Action,      false, SpellAbility::NONE, "",        "Reality",   false }
+                };
+                break;
         }
-    }
 
-    size_t cantripCount = cantripPool.empty() ? 0 : (c.level >= 10 ? 3 : 2);
-    size_t spellCount = std::min(unlockedSpells.size(), static_cast<size_t>(2 + (c.level / 3)));
-
-    auto pickedCantrips = pickRandomItems(cantripPool, cantripCount, rng);
-    auto pickedSpells = pickRandomItems(unlockedSpells, spellCount, rng);
-
-    std::sort(pickedSpells.begin(), pickedSpells.end(), [](const Spell& a, const Spell& b) {
-        return a.level < b.level;
-        });
-
-    c.preparedSpells.insert(c.preparedSpells.end(), pickedCantrips.begin(), pickedCantrips.end());
-    c.preparedSpells.insert(c.preparedSpells.end(), pickedSpells.begin(), pickedSpells.end());
-}
-void applyClassDetails(Character& c, std::mt19937& rng) {
-    int conMod = getModifier(c.scores.at(CON));
-    int hitDie = 8;
-    int avgGain = 5;
-    switch (c.charClass) {
-    case CharacterClass::Barbarian:
-        hitDie = 12; avgGain = 7; break;
-    case CharacterClass::Fighter:
-    case CharacterClass::Paladin:
-    case CharacterClass::Ranger:
-        hitDie = 10; avgGain = 6; break;
-    case CharacterClass::Sorcerer:
-    case CharacterClass::Wizard:
-        hitDie = 6; avgGain = 4; break;
-    default:
-        hitDie = 8; avgGain = 5; break;
-    }
-    c.hp = (hitDie + conMod) + ((c.level - 1) * (avgGain + conMod));
-    if (c.race == CharacterRace::Dwarf) {
-        c.hp += c.level; // Dwarven Toughness (+1 HP per level)
-    }
-    if (c.hp < c.level) c.hp = c.level;
-    std::vector<Weapon> weaponPool;
-    size_t weaponCount = 1;
-    size_t masteryCount = 0;
-    switch (c.charClass) {
-    case CharacterClass::Barbarian:
-        c.spellcastingAbility = SpellAbility::NONE;
-        weaponCount = 2; masteryCount = 2;
-        weaponPool = {
-        { "Greataxe",   true,  false, false, false, "1d12", "Slashing",    WeaponMastery::Cleave },
-        { "Greatsword", true,  false, false, false, "2d6",  "Slashing",    WeaponMastery::Graze },
-        { "Maul",       true,  false, false, false, "2d6",  "Bludgeoning", WeaponMastery::Topple },
-        { "Handaxe",    false, false, false, true,  "1d6",  "Slashing",    WeaponMastery::Vex },
-        { "Javelin",    false, true,  false, false, "1d6",  "Piercing",    WeaponMastery::Slow }
-        };
-        break;
-    case CharacterClass::Bard:
-        c.spellcastingAbility = SpellAbility::CHA;
-        weaponCount = 1;
-        weaponPool = {
-        { "Rapier",     true,  false, true, false, "1d8", "Piercing", WeaponMastery::Vex },
-        { "Shortsword", true,  false, true, true,  "1d6", "Piercing", WeaponMastery::Vex },
-        { "Dagger",     false, false, true, true,  "1d4", "Piercing", WeaponMastery::Nick }
-        };
-        break;
-    case CharacterClass::Cleric:
-        c.spellcastingAbility = SpellAbility::WIS;
-        weaponCount = 1;
-        weaponPool = {
-        { "Mace",           false, false, false, false, "1d6", "Bludgeoning", WeaponMastery::Sap },
-        { "Warhammer",      true,  false, false, false, "1d8", "Bludgeoning", WeaponMastery::Push },
-        { "Light Crossbow", false, true,  false, false, "1d8", "Piercing",    WeaponMastery::Slow }
-        };
-        break;
-    case CharacterClass::Druid:
-        c.spellcastingAbility = SpellAbility::WIS;
-        weaponCount = 1;
-        weaponPool = {
-        { "Quarterstaff", false, false, false, false, "1d6", "Bludgeoning", WeaponMastery::Topple },
-        { "Scimitar",     true,  false, true,  true,  "1d6", "Slashing",    WeaponMastery::Nick },
-        { "Sling",        false, true,  false, false, "1d4", "Bludgeoning", WeaponMastery::Slow }
-        };
-        break;
-    case CharacterClass::Fighter:
-        c.spellcastingAbility = SpellAbility::NONE;
-        weaponCount = 2; masteryCount = 3;
-        weaponPool = {
-        { "Longsword",  true, false, false, false, "1d8",  "Slashing",    WeaponMastery::Sap },
-        { "Greatsword", true, false, false, false, "2d6",  "Slashing",    WeaponMastery::Graze },
-        { "Warhammer",  true, false, false, false, "1d8",  "Bludgeoning", WeaponMastery::Push },
-        { "Halberd",    true, false, false, false, "1d10", "Slashing",    WeaponMastery::Cleave },
-        { "Longbow",    true, true,  false, false, "1d8",  "Piercing",    WeaponMastery::Slow }
-        };
-        break;
-    case CharacterClass::Monk:
-        c.spellcastingAbility = SpellAbility::NONE;
-        weaponCount = 2;
-        weaponPool = {
-        { "Unarmed Strike", false, false, true,  false, "1d6", "Bludgeoning", WeaponMastery::None },
-        { "Dagger",         false, false, true,  true,  "1d4", "Piercing",    WeaponMastery::Nick },
-        { "Shortsword",     true,  false, true,  true,  "1d6", "Piercing",    WeaponMastery::Vex },
-        { "Quarterstaff",   false, false, false, false, "1d6", "Bludgeoning", WeaponMastery::Topple }
-        };
-        break;
-    case CharacterClass::Paladin:
-        c.spellcastingAbility = SpellAbility::CHA;
-        weaponCount = 2; masteryCount = 2;
-        weaponPool = {
-        { "Longsword",  true,  false, false, false, "1d8", "Slashing",    WeaponMastery::Sap },
-        { "Warhammer",  true,  false, false, false, "1d8", "Bludgeoning", WeaponMastery::Push },
-        { "Greatsword", true,  false, false, false, "2d6", "Slashing",    WeaponMastery::Graze },
-        { "Javelin",    false, true,  false, false, "1d6", "Piercing",    WeaponMastery::Slow }
-        };
-        break;
-    case CharacterClass::Ranger:
-        c.spellcastingAbility = SpellAbility::WIS;
-        weaponCount = 2; masteryCount = 2;
-        weaponPool = {
-        { "Scimitar",   true, false, true,  true,  "1d6", "Slashing", WeaponMastery::Nick },
-        { "Shortsword", true, false, true,  true,  "1d6", "Piercing", WeaponMastery::Vex },
-        { "Longbow",    true, true,  false, false, "1d8", "Piercing", WeaponMastery::Slow },
-        { "Longsword",  true, false, false, false, "1d8", "Slashing", WeaponMastery::Sap }
-        };
-        break;
-    case CharacterClass::Rogue:
-        c.spellcastingAbility = SpellAbility::NONE;
-        weaponCount = 2; masteryCount = 2;
-        weaponPool = {
-        { "Shortsword", true,  false, true,  true,  "1d6", "Piercing", WeaponMastery::Vex },
-        { "Dagger",     false, false, true,  true,  "1d4", "Piercing", WeaponMastery::Nick },
-        { "Rapier",     true,  false, true,  false, "1d8", "Piercing", WeaponMastery::Vex },
-        { "Shortbow",   false, true,  false, false, "1d6", "Piercing", WeaponMastery::Vex }
-        };
-        break;
-    case CharacterClass::Sorcerer:
-        c.spellcastingAbility = SpellAbility::CHA;
-        weaponCount = 1;
-        weaponPool = {
-        { "Dagger",       false, false, true,  true,  "1d4", "Piercing",    WeaponMastery::Nick },
-        { "Quarterstaff", false, false, false, false, "1d6", "Bludgeoning", WeaponMastery::Topple }
-        };
-        break;
-    case CharacterClass::Warlock:
-        c.spellcastingAbility = SpellAbility::CHA;
-        weaponCount = 1;
-        weaponPool = {
-        { "Sickle",       false, false, false, true,  "1d4", "Slashing",    WeaponMastery::Nick },
-        { "Dagger",       false, false, true,  true,  "1d4", "Piercing",    WeaponMastery::Nick },
-        { "Quarterstaff", false, false, false, false, "1d6", "Bludgeoning", WeaponMastery::Topple }
-        };
-        break;
-    case CharacterClass::Wizard:
-        c.spellcastingAbility = SpellAbility::INT;
-        weaponCount = 1;
-        weaponPool = {
-        { "Quarterstaff", false, false, false, false, "1d6", "Bludgeoning", WeaponMastery::Topple },
-        { "Dagger",       false, false, true,  true,  "1d4", "Piercing",    WeaponMastery::Nick }
-        };
-        break;
-    }
-    c.equippedWeapons = pickRandomItems(weaponPool, weaponCount, rng);
-    c.proficientWeapons.clear();
-    c.masteredWeapons.clear();
-    for (size_t i = 0; i < c.equippedWeapons.size(); ++i) {
-        c.proficientWeapons.push_back(c.equippedWeapons[i].name);
-        if (i < masteryCount) {
-            c.masteredWeapons.push_back(c.equippedWeapons[i].name);
-        }
-    }
-    applySpellSlots(c);
-    refreshClassSpells(c, rng);
-    applyOriginFeatEffects(c);
-    applyRaceFeatures(c);
-    applyClassFeatures(c);
-    applyProficiencies(c, rng);
-    c.actions = CombatSystem::buildActionList(
-        c.level,
-        c.scores,
-        c.spellcastingAbility,
-        c.equippedWeapons,
-        c.proficientWeapons,
-        c.masteredWeapons,
-        c.preparedSpells
-    );
-}
-Character createCharacter(const std::string& name, CharacterRace chosenRace, CharacterClass chosenClass,
-    const std::string& chosenSubclass, CharacterBackground chosenBg, int chosenLevel,
-    ArmorType chosenArmor, bool hasShield, std::mt19937& rng)
-{
-    Character c;
-    c.name = name;
-    c.race = chosenRace;
-    c.charClass = chosenClass;
-    c.subclass = chosenSubclass;
-    c.background = chosenBg;
-    c.level = chosenLevel;
-    c.armor = chosenArmor;
-    c.hasShield = hasShield;
-    for (int i = 0; i < ABILITY_COUNT; ++i) {
-        c.scores[i] = roll4d6DropLowest(rng);
-    }
-    applyBackgroundAndFeats(c);
-    applyClassDetails(c, rng);
-    c.armorClass = calculateAC(c);
-    return c;
-}
-void levelUp(Character& c, std::mt19937& rng) {
-    if (c.level >= 20) {
-        std::cout << c.name << " is already at maximum level (20)!\n";
-        return;
-    }
-    c.level++;
-    int conMod = getModifier(c.scores.at(CON));
-    int avgGain = 5;
-    switch (c.charClass) {
-    case CharacterClass::Barbarian: avgGain = 7; break;
-    case CharacterClass::Fighter:
-    case CharacterClass::Paladin:
-    case CharacterClass::Ranger:    avgGain = 6; break;
-    case CharacterClass::Sorcerer:
-    case CharacterClass::Wizard:    avgGain = 4; break;
-    default:                        avgGain = 5; break;
-    }
-    bool hasTough = (std::find(c.originFeats.begin(), c.originFeats.end(), OriginFeat::Tough) != c.originFeats.end());
-    int hpGain = std::max(1, avgGain + conMod + (c.race == CharacterRace::Dwarf ? 1 : 0) + (hasTough ? 2 : 0));
-    c.hp += hpGain;
-    applySpellSlots(c);
-    refreshClassSpells(c, rng);
-    int profBonus = CombatSystem::getProficiencyBonus(c.level);
-    c.initiativeBonus = getModifier(c.scores.at(DEX));
-    for (OriginFeat feat : c.originFeats) {
-        if (feat == OriginFeat::Alert) {
-            c.initiativeBonus += profBonus;
-        }
-        else if (feat == OriginFeat::MagicInitiate) {
-            c.preparedSpells.push_back({ "Guidance (Magic Initiate)", 0, ActionEconomy::Action,   false, SpellAbility::NONE, "", "Utility", true });
-            c.preparedSpells.push_back({ "Shield (Magic Initiate)",   1, ActionEconomy::Reaction, false, SpellAbility::NONE, "", "+5 AC",   false });
-        }
-    }
-    if (c.charClass == CharacterClass::Monk && c.level >= 14) {
-        c.savingThrowProfs.fill(true);
-    }
-    if (c.charClass == CharacterClass::Rogue && c.level >= 15) {
-        c.savingThrowProfs[WIS] = true;
-        c.savingThrowProfs[CHA] = true;
-    }
-    applyRaceFeatures(c);
-    applyClassFeatures(c);
-    c.armorClass = calculateAC(c);
-    c.actions = CombatSystem::buildActionList(
-        c.level,
-        c.scores,
-        c.spellcastingAbility,
-        c.equippedWeapons,
-        c.proficientWeapons,
-        c.masteredWeapons,
-        c.preparedSpells
-    );
-    std::cout << "\n*** LEVEL UP! " << c.name << " is now Level " << c.level
-        << " (+" << hpGain << " HP) ***\n";
-}
-void writeSheet(std::ostream& out, const Character& c) {
-    int profBonus = CombatSystem::getProficiencyBonus(c.level);
-    out << "========================================\n";
-    out << "       D&D 5e (2024) CHARACTER SHEET    \n";
-    out << "========================================\n";
-    out << "Name:       " << c.name << "\n";
-    out << "Level:      " << c.level << " " << getClassName(c.charClass) << " (" << c.subclass << ")\n";
-    out << "Background: " << getBackgroundName(c.background) << "\n";
-    out << "Armor:      " << getArmorName(c.armor) << (c.hasShield ? " + Shield" : "") << "\n";
-    out << "HP:         " << c.hp << "   |   AC: " << c.armorClass
-        << "   |   Initiative: " << (c.initiativeBonus >= 0 ? "+" : "") << c.initiativeBonus << "\n";
-    out << "----------------------------------------\n";
-    out << "ABILITY SCORES:\n";
-    const std::array<std::string, 6> statNames = { "STR", "DEX", "CON", "INT", "WIS", "CHA" };
-    for (int i = 0; i < ABILITY_COUNT; ++i) {
-        int mod = getModifier(c.scores[i]);
-        out << "  " << statNames[i] << ": " << c.scores[i]
-            << " (" << (mod >= 0 ? "+" : "") << mod << ")\n";
-    }
-    out << "----------------------------------------\n";
-    out << "SAVING THROWS (* = Proficient):\n";
-    for (int i = 0; i < ABILITY_COUNT; ++i) {
-        int saveMod = getModifier(c.scores[i]) + (c.savingThrowProfs[i] ? profBonus : 0);
-        out << (c.savingThrowProfs[i] ? " * " : "   ")
-            << statNames[i] << ": " << (saveMod >= 0 ? "+" : "") << saveMod << "\n";
-    }
-    if (!c.skillProfs.empty()) {
-        auto getSkillAbility = [](const std::string& sk) -> int {
-            if (sk == "Athletics") return STR;
-            if (sk == "Acrobatics" || sk == "Sleight of Hand" || sk == "Stealth") return DEX;
-            if (sk == "Arcana" || sk == "History" || sk == "Investigation" || sk == "Nature" || sk == "Religion") return INT;
-            if (sk == "Animal Handling" || sk == "Insight" || sk == "Medicine" || sk == "Perception" || sk == "Survival") return WIS;
-            return CHA;
-            };
-        out << "----------------------------------------\n";
-        out << "SKILL PROFICIENCIES (PB +" << profBonus << "):\n";
-        for (const auto& sk : c.skillProfs) {
-            int statIdx = getSkillAbility(sk);
-            int totalMod = getModifier(c.scores[statIdx]) + profBonus;
-            out << "  * " << sk << " (" << statNames[statIdx] << "): "
-                << (totalMod >= 0 ? "+" : "") << totalMod << "\n";
-        }
-    }
-    bool hasSlots = false;
-    for (int s : c.spellSlots) {
-        if (s > 0) { hasSlots = true; break; }
-    }
-    if (hasSlots) {
-        out << "----------------------------------------\n";
-        out << "SPELL SLOTS: ";
-        for (int i = 0; i < 9; ++i) {
-            if (c.spellSlots[i] > 0) {
-                out << "L" << (i + 1) << " [" << c.spellSlots[i] << "]  ";
+            // Filter the class's leveled spell pool down to spells the character has unlocked by slot level
+        std::vector<Spell> unlockedSpells;
+        for (const auto& sp : leveledPool) {
+            if (sp.level <= maxSlotLevel || (c.charClass == CharacterClass::Warlock && sp.level >= 6)) {
+                unlockedSpells.push_back(sp);
             }
         }
-        out << "\n";
+
+        // Determine how many cantrips (2, or 3 at level 10+) and leveled spells to prepare
+        size_t cantripCount = cantripPool.empty() ? 0 : (c.level >= 10 ? 3 : 2);
+        size_t spellCount = std::min(unlockedSpells.size(), static_cast<size_t>(2 + (c.level / 3)));
+
+        // Randomly select cantrips and leveled spells from the available pools
+        auto pickedCantrips = pickRandomItems(cantripPool, cantripCount, rng);
+        auto pickedSpells = pickRandomItems(unlockedSpells, spellCount, rng);
+
+        // Sort leveled spells ascending by spell level for clean sheet presentation
+        std::sort(pickedSpells.begin(), pickedSpells.end(), [](const Spell& a, const Spell& b) {
+            return a.level < b.level;
+            });
+
+        // Append picked cantrips first, followed by sorted leveled spells, to preparedSpells
+        c.preparedSpells.insert(c.preparedSpells.end(), pickedCantrips.begin(), pickedCantrips.end());
+        c.preparedSpells.insert(c.preparedSpells.end(), pickedSpells.begin(), pickedSpells.end());
     }
-    if (!c.originFeats.empty()) {
-        out << "----------------------------------------\n";
-        out << "ORIGIN FEATS:\n";
+
+    // Calculates Max HP and configures spellcasting ability, starting weapons, and Weapon Masteries
+    void applyClassDetails(Character& c, std::mt19937& rng) {
+        int conMod = getModifier(c.scores.at(CON));
+        int hitDie = 8;
+        int avgGain = 5;
+
+        // Assign Hit Die and average HP gain per level
+        switch (c.charClass) {
+        case CharacterClass::Barbarian:
+            hitDie = 12; avgGain = 7; break;
+        case CharacterClass::Fighter:
+        case CharacterClass::Paladin:
+        case CharacterClass::Ranger:
+            hitDie = 10; avgGain = 6; break;
+        case CharacterClass::Sorcerer:
+        case CharacterClass::Wizard:
+            hitDie = 6; avgGain = 4; break;
+        default:
+            hitDie = 8; avgGain = 5; break; // Bard, Cleric, Druid, Monk, Rogue, Warlock
+        }
+
+        // Level 1 grants max Hit Die + CON
+        c.hp = (hitDie + conMod) + ((c.level - 1) * (avgGain + conMod));
+
+        // Apply Dwarf racial trait bonus 
+        if (c.race == CharacterRace::Dwarf) {
+            c.hp += c.level;
+        }
+
+        // Guarantee at least 1 HP per level
+        if (c.hp < c.level) c.hp = c.level;
+
+        // Configure class spellcasting ability, weapon count, Weapon Mastery slots, and candidate weapon pool
+        std::vector<Weapon> weaponPool;
+        size_t weaponCount = 1;
+        size_t masteryCount = 0;
+
+        switch (c.charClass) {
+        case CharacterClass::Barbarian:
+            c.spellcastingAbility = SpellAbility::NONE;
+            weaponCount = 2; masteryCount = 2;
+            weaponPool = {
+            { "Greataxe",   true,  false, false, false, "1d12", "Slashing",    WeaponMastery::Cleave },
+            { "Greatsword", true,  false, false, false, "2d6",  "Slashing",    WeaponMastery::Graze },
+            { "Maul",       true,  false, false, false, "2d6",  "Bludgeoning", WeaponMastery::Topple },
+            { "Handaxe",    false, false, false, true,  "1d6",  "Slashing",    WeaponMastery::Vex },
+            { "Javelin",    false, true,  false, false, "1d6",  "Piercing",    WeaponMastery::Slow }
+            };
+            break;
+        case CharacterClass::Bard:
+            c.spellcastingAbility = SpellAbility::CHA;
+            weaponCount = 1;
+            weaponPool = {
+            { "Rapier",     true,  false, true, false, "1d8", "Piercing", WeaponMastery::Vex },
+            { "Shortsword", true,  false, true, true,  "1d6", "Piercing", WeaponMastery::Vex },
+            { "Dagger",     false, false, true, true,  "1d4", "Piercing", WeaponMastery::Nick }
+            };
+            break;
+        case CharacterClass::Cleric:
+            c.spellcastingAbility = SpellAbility::WIS;
+            weaponCount = 1;
+            weaponPool = {
+            { "Mace",           false, false, false, false, "1d6", "Bludgeoning", WeaponMastery::Sap },
+            { "Warhammer",      true,  false, false, false, "1d8", "Bludgeoning", WeaponMastery::Push },
+            { "Light Crossbow", false, true,  false, false, "1d8", "Piercing",    WeaponMastery::Slow }
+            };
+            break;
+        case CharacterClass::Druid:
+            c.spellcastingAbility = SpellAbility::WIS;
+            weaponCount = 1;
+            weaponPool = {
+            { "Quarterstaff", false, false, false, false, "1d6", "Bludgeoning", WeaponMastery::Topple },
+            { "Scimitar",     true,  false, true,  true,  "1d6", "Slashing",    WeaponMastery::Nick },
+            { "Sling",        false, true,  false, false, "1d4", "Bludgeoning", WeaponMastery::Slow }
+            };
+            break;
+        case CharacterClass::Fighter:
+            c.spellcastingAbility = SpellAbility::NONE;
+            weaponCount = 2; masteryCount = 3;
+            weaponPool = {
+            { "Longsword",  true, false, false, false, "1d8",  "Slashing",    WeaponMastery::Sap },
+            { "Greatsword", true, false, false, false, "2d6",  "Slashing",    WeaponMastery::Graze },
+            { "Warhammer",  true, false, false, false, "1d8",  "Bludgeoning", WeaponMastery::Push },
+            { "Halberd",    true, false, false, false, "1d10", "Slashing",    WeaponMastery::Cleave },
+            { "Longbow",    true, true,  false, false, "1d8",  "Piercing",    WeaponMastery::Slow }
+            };
+            break;
+        case CharacterClass::Monk:
+            c.spellcastingAbility = SpellAbility::NONE;
+            weaponCount = 2;
+            weaponPool = {
+            { "Unarmed Strike", false, false, true,  false, "1d6", "Bludgeoning", WeaponMastery::None },
+            { "Dagger",         false, false, true,  true,  "1d4", "Piercing",    WeaponMastery::Nick },
+            { "Shortsword",     true,  false, true,  true,  "1d6", "Piercing",    WeaponMastery::Vex },
+            { "Quarterstaff",   false, false, false, false, "1d6", "Bludgeoning", WeaponMastery::Topple }
+            };
+            break;
+        case CharacterClass::Paladin:
+            c.spellcastingAbility = SpellAbility::CHA;
+            weaponCount = 2; masteryCount = 2;
+            weaponPool = {
+            { "Longsword",  true,  false, false, false, "1d8", "Slashing",    WeaponMastery::Sap },
+            { "Warhammer",  true,  false, false, false, "1d8", "Bludgeoning", WeaponMastery::Push },
+            { "Greatsword", true,  false, false, false, "2d6", "Slashing",    WeaponMastery::Graze },
+            { "Javelin",    false, true,  false, false, "1d6", "Piercing",    WeaponMastery::Slow }
+            };
+            break;
+        case CharacterClass::Ranger:
+            c.spellcastingAbility = SpellAbility::WIS;
+            weaponCount = 2; masteryCount = 2;
+            weaponPool = {
+            { "Scimitar",   true, false, true,  true,  "1d6", "Slashing", WeaponMastery::Nick },
+            { "Shortsword", true, false, true,  true,  "1d6", "Piercing", WeaponMastery::Vex },
+            { "Longbow",    true, true,  false, false, "1d8", "Piercing", WeaponMastery::Slow },
+            { "Longsword",  true, false, false, false, "1d8", "Slashing", WeaponMastery::Sap }
+            };
+            break;
+        case CharacterClass::Rogue:
+            c.spellcastingAbility = SpellAbility::NONE;
+            weaponCount = 2; masteryCount = 2;
+            weaponPool = {
+    { "Shortsword", true,  false, true,  true,  "1d6", "Piercing", WeaponMastery::Vex },
+    { "Dagger",     false, false, true,  true,  "1d4", "Piercing", WeaponMastery::Nick },
+    { "Rapier",     true,  false, true,  false, "1d8", "Piercing", WeaponMastery::Vex },
+    { "Shortbow",   false, true,  false, false, "1d6", "Piercing", WeaponMastery::Vex }
+            };
+            break;
+        case CharacterClass::Sorcerer:
+            c.spellcastingAbility = SpellAbility::CHA;
+            weaponCount = 1;
+            weaponPool = {
+            { "Dagger",       false, false, true,  true,  "1d4", "Piercing",    WeaponMastery::Nick },
+            { "Quarterstaff", false, false, false, false, "1d6", "Bludgeoning", WeaponMastery::Topple }
+            };
+            break;
+        case CharacterClass::Warlock:
+            c.spellcastingAbility = SpellAbility::CHA;
+            weaponCount = 1;
+            weaponPool = {
+            { "Sickle",       false, false, false, true,  "1d4", "Slashing",    WeaponMastery::Nick },
+            { "Dagger",       false, false, true,  true,  "1d4", "Piercing",    WeaponMastery::Nick },
+            { "Quarterstaff", false, false, false, false, "1d6", "Bludgeoning", WeaponMastery::Topple }
+            };
+            break;
+        case CharacterClass::Wizard:
+            c.spellcastingAbility = SpellAbility::INT;
+            weaponCount = 1;
+            weaponPool = {
+            { "Quarterstaff", false, false, false, false, "1d6", "Bludgeoning", WeaponMastery::Topple },
+            { "Dagger",       false, false, true,  true,  "1d4", "Piercing",    WeaponMastery::Nick }
+            };
+            break;
+        }
+        // Randomly equip starting weapons and mark them proficient 
+        c.equippedWeapons = pickRandomItems(weaponPool, weaponCount, rng);
+        c.proficientWeapons.clear();
+        c.masteredWeapons.clear();
+        for (size_t i = 0; i < c.equippedWeapons.size(); ++i) {
+            c.proficientWeapons.push_back(c.equippedWeapons[i].name);
+            if (i < masteryCount) {
+                c.masteredWeapons.push_back(c.equippedWeapons[i].name);
+            }
+        }
+        // Populate spell slots, spells, feat bonuses, species traits, class features, and proficiencies
+        applySpellSlots(c);
+        refreshClassSpells(c, rng);
+        applyOriginFeatEffects(c);
+        applyRaceFeatures(c);
+        applyClassFeatures(c);
+        applyProficiencies(c, rng);
+        // Generate the character's combat action list from weapons, spells, and stats
+        c.actions = CombatSystem::buildActionList(
+            c.level,
+            c.scores,
+            c.spellcastingAbility,
+            c.equippedWeapons,
+            c.proficientWeapons,
+            c.masteredWeapons,
+            c.preparedSpells
+        );
+    }
+    //Constructs and initializes Character Sheet
+    Character createCharacter(const std::string& name, CharacterRace chosenRace, CharacterClass chosenClass,
+        const std::string& chosenSubclass, CharacterBackground chosenBg, int chosenLevel,
+        ArmorType chosenArmor, bool hasShield, std::mt19937& rng)
+    {
+        Character c;
+        c.name = name;
+        c.race = chosenRace;
+        c.charClass = chosenClass;
+        c.subclass = chosenSubclass;
+        c.background = chosenBg;
+        c.level = chosenLevel;
+        c.armor = chosenArmor;
+        c.hasShield = hasShield;
+        // Roll 4d6 drop lowest for each of the 6 ability scores (STR, DEX, CON, INT, WIS, CHA)
+        for (int i = 0; i < ABILITY_COUNT; ++i) {
+            c.scores[i] = roll4d6DropLowest(rng);
+        }
+        //Applys racial ability score bonuses, background boosts/feats, class progression/equipment, and final Armor Class
+        applyRaceBonuses(c.race, c.scores);
+        applyBackgroundAndFeats(c);
+        applyClassDetails(c, rng);
+        c.armorClass = calculateAC(c);
+        return c;
+    }
+    // Advances an character by 1 level (up to Level 20) and recalculates HP, spells, features, and actions
+    void levelUp(Character& c, std::mt19937& rng) {
+        if (c.level >= 20) {
+            std::cout << c.name << " is already at maximum level (20)!\n";
+            return;
+        }
+        c.level++;
+        // Determine average HP gain per level based on class Hit Die
+        int conMod = getModifier(c.scores.at(CON));
+        int avgGain = 5;
+        switch (c.charClass) {
+        case CharacterClass::Barbarian: avgGain = 7; break;
+        case CharacterClass::Fighter:
+        case CharacterClass::Paladin:
+        case CharacterClass::Ranger:    avgGain = 6; break;
+        case CharacterClass::Sorcerer:
+        case CharacterClass::Wizard:    avgGain = 4; break;
+        default:                        avgGain = 5; break;
+        }
+        // Calculate total HP gained, including Dwarf (+1) and Tough (+2) per-level (minimum +1 HP)
+        bool hasTough = (std::find(c.originFeats.begin(), c.originFeats.end(), OriginFeat::Tough) != c.originFeats.end());
+        int hpGain = std::max(1, avgGain + conMod + (c.race == CharacterRace::Dwarf ? 1 : 0) + (hasTough ? 2 : 0));
+        c.hp += hpGain;
+        // Refresh spell slots and prepared spells 
+        applySpellSlots(c);
+        refreshClassSpells(c, rng);
+        //Calculates Initiative 
+        int profBonus = CombatSystem::getProficiencyBonus(c.level);
+        c.initiativeBonus = getModifier(c.scores.at(DEX));
         for (OriginFeat feat : c.originFeats) {
-            out << "  * " << getOriginFeatName(feat) << "\n";
+            if (feat == OriginFeat::Alert) {
+                c.initiativeBonus += profBonus;
+            }
+            else if (feat == OriginFeat::MagicInitiate) {
+                c.preparedSpells.push_back({ "Guidance (Magic Initiate)", 0, ActionEconomy::Action,   false, SpellAbility::NONE, "", "Utility", true });
+                c.preparedSpells.push_back({ "Shield (Magic Initiate)",   1, ActionEconomy::Reaction, false, SpellAbility::NONE, "", "+5 AC",   false });
+            }
+        }
+        // Checks high-level saving throw
+        if (c.charClass == CharacterClass::Monk && c.level >= 14) {
+            c.savingThrowProfs.fill(true);
+        }
+        if (c.charClass == CharacterClass::Rogue && c.level >= 15) {
+            c.savingThrowProfs[WIS] = true;
+            c.savingThrowProfs[CHA] = true;
+        }
+        //Refresh unlocked species traits, class features, AC, and combat actions
+        applyRaceFeatures(c);
+        applyClassFeatures(c);
+        c.armorClass = calculateAC(c);
+        c.actions = CombatSystem::buildActionList(
+            c.level,
+            c.scores,
+            c.spellcastingAbility,
+            c.equippedWeapons,
+            c.proficientWeapons,
+            c.masteredWeapons,
+            c.preparedSpells
+        );
+        std::cout << "\n*** LEVEL UP! " << c.name << " is now Level " << c.level
+            << " (+" << hpGain << " HP) ***\n";
+    }
+    // Formats and writes the complete character sheet 
+    void writeSheet(std::ostream& out, const Character& c) {
+        int profBonus = CombatSystem::getProficiencyBonus(c.level);
+        // Header & side-by-side class ASCII emblem + core combat summary
+        out << "========================================================\n";
+        out << "             D&D 5e (2024) CHARACTER SHEET              \n";
+        out << "========================================================\n";
+        std::array<std::string, 5> art = getClassAsciiArt(c.charClass);
+        std::array<std::string, 5> info = {
+        "Name:       " + c.name,
+        "Level:      " + std::to_string(c.level) + " " + getClassName(c.charClass) + " (" + c.subclass + ")",
+        "Background: " + getBackgroundName(c.background),
+        "Armor:      " + getArmorName(c.armor) + (c.hasShield ? " + Shield" : ""),
+        "HP: " + std::to_string(c.hp) + " | AC: " + std::to_string(c.armorClass) +
+        " | Init: " + (c.initiativeBonus >= 0 ? "+" : "") + std::to_string(c.initiativeBonus)
+        };
+        for (size_t i = 0; i < art.size(); ++i) {
+            out << art[i] << " | " << info[i] << "\n";
+        }
+        // Six core Ability Scores and their signed modifiers
+        out << "--------------------------------------------------------\n";
+        out << "ABILITY SCORES:\n";
+        const std::array<std::string, 6> statNames = { "STR", "DEX", "CON", "INT", "WIS", "CHA" };
+        for (int i = 0; i < ABILITY_COUNT; ++i) {
+            int mod = getModifier(c.scores[i]);
+            out << "  " << statNames[i] << ": " << c.scores[i]
+                << " (" << (mod >= 0 ? "+" : "") << mod << ")\n";
+        }
+        // Saving Throws (adds Proficiency Bonus if proficient, marked with '')
+        out << "--------------------------------------------------------\n";
+        out << "SAVING THROWS ( = Proficient):\n";
+        for (int i = 0; i < ABILITY_COUNT; ++i) {
+            int saveMod = getModifier(c.scores[i]) + (c.savingThrowProfs[i] ? profBonus : 0);
+            out << (c.savingThrowProfs[i] ? " * " : "   ")
+                << statNames[i] << ": " << (saveMod >= 0 ? "+" : "") << saveMod << "\n";
+        }
+        // Proficient Skills mapped to their governing ability score + Proficiency Bonus
+        if (!c.skillProfs.empty()) {
+            auto getSkillAbility = [](const std::string& sk) -> int {
+                if (sk == "Athletics") return STR;
+                if (sk == "Acrobatics" || sk == "Sleight of Hand" || sk == "Stealth") return DEX;
+                if (sk == "Arcana" || sk == "History" || sk == "Investigation" || sk == "Nature" || sk == "Religion") return INT;
+                if (sk == "Animal Handling" || sk == "Insight" || sk == "Medicine" || sk == "Perception" || sk == "Survival") return WIS;
+                return CHA;
+                };
+            out << "--------------------------------------------------------\n";
+            out << "SKILL PROFICIENCIES (PB +" << profBonus << "):\n";
+            for (const auto& sk : c.skillProfs) {
+                int statIdx = getSkillAbility(sk);
+                int totalMod = getModifier(c.scores[statIdx]) + profBonus;
+                out << "  * " << sk << " (" << statNames[statIdx] << "): "
+                    << (totalMod >= 0 ? "+" : "") << totalMod << "\n";
+            }
+        }
+        // Available Spell Slots by level 
+        bool hasSlots = false;
+        for (int s : c.spellSlots) {
+            if (s > 0) { hasSlots = true; break; }
+        }
+        if (hasSlots) {
+            out << "--------------------------------------------------------\n";
+            out << "SPELL SLOTS: ";
+            for (int i = 0; i < 9; ++i) {
+                if (c.spellSlots[i] > 0) {
+                    out << "L" << (i + 1) << " [" << c.spellSlots[i] << "]  ";
+                }
+            }
+            out << "\n";
+        }
+        // Origin Feats section
+        if (!c.originFeats.empty()) {
+            out << "--------------------------------------------------------\n";
+            out << "ORIGIN FEATS:\n";
+            for (OriginFeat feat : c.originFeats) {
+                out << "  * " << getOriginFeatName(feat) << "\n";
+            }
+        }
+        // Species / Racial traits section
+        if (!c.raceFeatures.empty()) {
+            out << "--------------------------------------------------------\n";
+            out << "SPECIES / RACIAL ABILITIES:\n";
+            for (const auto& trait : c.raceFeatures) {
+                out << "  * " << trait << "\n";
+            }
+        }
+        // Class features and ASI/Feat section
+        if (!c.features.empty()) {
+            out << "--------------------------------------------------------\n";
+            out << "CLASS ABILITIES & FEATURES:\n";
+            for (const auto& feat : c.features) {
+                out << "  * " << feat << "\n";
+            }
+        }
+        // Combat actions, weapon attacks, and prepared spells with hit/save DC, damage, and notes
+        out << "--------------------------------------------------------\n";
+        out << "COMBAT ACTIONS & SPELLS:\n";
+        for (const auto& act : c.actions) {
+            out << "  * " << act.name
+                << " | " << act.hitOrSaveText
+                << " | " << act.damageText << "\n";
+            if (!act.notes.empty()) {
+                out << "      -> " << act.notes << "\n";
+            }
+        }
+        out << "========================================================\n";
+    }
+    // Prints the formatted character sheet directly to the console window
+    void printSheet(const Character& c) {
+        writeSheet(std::cout, c);
+    }
+
+    // Exports the formatted character sheet to a "<Name>_Sheet.txt" file (or "CharacterSheet.txt" if unnamed)
+    void saveSheetToFile(const Character& c) {
+        std::string filename = c.name.empty() ? "CharacterSheet.txt" : (c.name + "_Sheet.txt");
+        std::ofstream file(filename);
+
+        // Verify the file opened successfully before writing the sheet
+        if (file.is_open()) {
+            writeSheet(file, c);
+            std::cout << "Saved character sheet to " << filename << "\n";
+        }
+        else {
+            std::cout << "Error: Could not open file for saving.\n";
         }
     }
-    if (!c.raceFeatures.empty()) {
-        out << "----------------------------------------\n";
-        out << "SPECIES / RACIAL ABILITIES:\n";
-        for (const auto& trait : c.raceFeatures) {
-            out << "  * " << trait << "\n";
-        }
-    }
-    if (!c.features.empty()) {
-        out << "----------------------------------------\n";
-        out << "CLASS ABILITIES & FEATURES:\n";
-        for (const auto& feat : c.features) {
-            out << "  * " << feat << "\n";
-        }
-    }
-    out << "----------------------------------------\n";
-    out << "COMBAT ACTIONS & SPELLS:\n";
-    for (const auto& act : c.actions) {
-        out << "  * " << act.name
-            << " | " << act.hitOrSaveText
-            << " | " << act.damageText << "\n";
-        if (!act.notes.empty()) {
-            out << "      -> " << act.notes << "\n";
-        }
-    }
-    out << "========================================\n";
-}
-void printSheet(const Character& c) {
-    writeSheet(std::cout, c);
-}
-void saveSheetToFile(const Character& c) {
-    std::string filename = c.name.empty() ? "CharacterSheet.txt" : (c.name + "_Sheet.txt");
-    std::ofstream file(filename);
-    if (file.is_open()) {
-        writeSheet(file, c);
-        std::cout << "Saved character sheet to " << filename << "\n";
-    }
-    else {
-        std::cout << "Error: Could not open file for saving.\n";
-    }
-}

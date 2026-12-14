@@ -12,7 +12,10 @@ enum class CharacterRace {
     Halfling,
     HalfOrc,
     Human,
-    Tiefling
+    Tiefling,
+    Aasimar,
+    Goliath,
+    Orc
 };
 
 std::string getRaceName(CharacterRace race);
