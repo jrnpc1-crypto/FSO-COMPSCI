@@ -1264,6 +1264,60 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
             c.preparedSpells
         );
     }
+    // Prompts the user to choose between rolling 4d6 drop lowest, Standard Array, or manual stat entry
+    std::array<int, ABILITY_COUNT> chooseAbilityScores(std::mt19937& rng) {
+        std::array<int, ABILITY_COUNT> scores{};
+        const std::array<std::string, ABILITY_COUNT> statNames = { "STR", "DEX", "CON", "INT", "WIS", "CHA" };
+        int method = 0;
+
+        // Ask the user which ability score generation method they want to use
+        while (true) {
+            std::cout << "\nChoose Ability Score Generation Method:\n";
+            std::cout << " 1. Roll 4d6 (Drop Lowest)\n";
+            std::cout << " 2. Standard Array (15, 14, 13, 12, 10, 8)\n";
+            std::cout << " 3. Manual Input (Enter base scores 3-18)\n";
+            std::cout << "Enter choice (1-3): ";
+
+            if (std::cin >> method && method >= 1 && method <= 3) {
+                std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+                break;
+            }
+            std::cout << "Invalid selection. Please enter 1, 2, or 3.\n";
+            std::cin.clear();
+            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        }
+
+        if (method == 1) {
+            // Option 1: Roll 4d6 drop lowest for all 6 stats
+            for (int i = 0; i < ABILITY_COUNT; ++i) {
+                scores[i] = roll4d6DropLowest(rng);
+            }
+        }
+        else if (method == 2) {
+            // Option 2: Standard Array (assigned in order, or you can customize assignment)
+            scores = { 15, 14, 13, 12, 10, 8 };
+        }
+        else {
+            // Option 3: Manual input with validation (base scores 3-18 before Background/Race bonuses)
+            std::cout << "\nEnter base ability scores (3-18) before Background/Race bonuses:\n";
+            for (int i = 0; i < ABILITY_COUNT; ++i) {
+                int val = 0;
+                while (true) {
+                    std::cout << "  " << statNames[i] << ": ";
+                    if (std::cin >> val && val >= 3 && val <= 18) {
+                        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+                        scores[i] = val;
+                        break;
+                    }
+                    std::cout << "  Invalid score. Please enter a number from 3 to 18.\n";
+                    std::cin.clear();
+                    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+                }
+            }
+        }
+
+        return scores;
+    }
     //Constructs and initializes Character Sheet
     Character createCharacter(const std::string& name, CharacterRace chosenRace, CharacterClass chosenClass,
         const std::string& chosenSubclass, CharacterBackground chosenBg, int chosenLevel,
@@ -1279,9 +1333,13 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
         c.armor = chosenArmor;
         c.hasShield = hasShield;
         // Roll 4d6 drop lowest for each of the 6 ability scores (STR, DEX, CON, INT, WIS, CHA)
-        for (int i = 0; i < ABILITY_COUNT; ++i) {
-            c.scores[i] = roll4d6DropLowest(rng);
-        }
+       // Generate or manually input the 6 base ability scores (STR, DEX, CON, INT, WIS, CHA)
+        c.scores = chooseAbilityScores(rng);
+
+        // Apply background boosts/feats (and race bonuses if used), class details, and final AC
+        applyBackgroundAndFeats(c);
+        applyClassDetails(c, rng);
+        c.armorClass = calculateAC(c);
         //Applys racial ability score bonuses, background boosts/feats, class progression/equipment, and final Armor Class
         applyRaceBonuses(c.race, c.scores);
         applyBackgroundAndFeats(c);

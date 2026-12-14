@@ -113,6 +113,7 @@ CharacterBackground chooseBackground();
 OriginFeat chooseExtraOriginFeat(OriginFeat alreadyChosen);
 int chooseLevel();
 ArmorType chooseArmor(bool& hasShield);
+std::array<int, ABILITY_COUNT> chooseAbilityScores(std::mt19937& rng);
 int calculateAC(const Character& c);
 void applySpellSlots(Character& c);
 void applyRaceFeatures(Character& c);
