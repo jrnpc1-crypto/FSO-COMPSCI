@@ -1,4 +1,5 @@
 #include "Class.h"
+#include "ItemDatabase.h"
 #include <algorithm>
 #include <cmath>
 #include <fstream>
@@ -1318,7 +1319,7 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
 
         return scores;
     }
-    //Constructs and initializes Character Sheet
+    // Constructs and initializes a complete Character from user selections
     Character createCharacter(const std::string& name, CharacterRace chosenRace, CharacterClass chosenClass,
         const std::string& chosenSubclass, CharacterBackground chosenBg, int chosenLevel,
         ArmorType chosenArmor, bool hasShield, std::mt19937& rng)
@@ -1332,19 +1333,23 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
         c.level = chosenLevel;
         c.armor = chosenArmor;
         c.hasShield = hasShield;
-        // Roll 4d6 drop lowest for each of the 6 ability scores (STR, DEX, CON, INT, WIS, CHA)
-       // Generate or manually input the 6 base ability scores (STR, DEX, CON, INT, WIS, CHA)
+
+        // Generate or manually input the 6 base ability scores (STR, DEX, CON, INT, WIS, CHA)
         c.scores = chooseAbilityScores(rng);
 
-        // Apply background boosts/feats (and race bonuses if used), class details, and final AC
-        applyBackgroundAndFeats(c);
-        applyClassDetails(c, rng);
-        c.armorClass = calculateAC(c);
-        //Applys racial ability score bonuses, background boosts/feats, class progression/equipment, and final Armor Class
+        // Apply racial and background ability score increases & Origin Feats once before HP/Initiative math
         applyRaceBonuses(c.race, c.scores);
         applyBackgroundAndFeats(c);
+
+        // Apply class Hit Dice, HP, starting weapons, spells, traits, and proficiencies
         applyClassDetails(c, rng);
+
+        // Open the interactive D&D 2024 equipment catalog & manual item creator
+        ItemDatabase::openEquipmentMenu(c);
+
+        // Calculate final Armor Class after all stats, armor, and shield selections are set
         c.armorClass = calculateAC(c);
+
         return c;
     }
     // Advances an character by 1 level (up to Level 20) and recalculates HP, spells, features, and actions
@@ -1494,7 +1499,7 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
                 out << "  * " << trait << "\n";
             }
         }
-        // Class features and ASI/Feat section
+        // Class features and ASI/Feat milestones section
         if (!c.features.empty()) {
             out << "--------------------------------------------------------\n";
             out << "CLASS ABILITIES & FEATURES:\n";
@@ -1502,6 +1507,16 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
                 out << "  * " << feat << "\n";
             }
         }
+
+        // Inventory & Equipment section (prints starting weapons, packs, potions, magic items, and custom items)
+        if (!c.inventory.empty()) {
+            out << "--------------------------------------------------------\n";
+            out << "INVENTORY & EQUIPMENT:\n";
+            for (const auto& item : c.inventory) {
+                out << "  * " << item << "\n";
+            }
+        }
+
         // Combat actions, weapon attacks, and prepared spells with hit/save DC, damage, and notes
         out << "--------------------------------------------------------\n";
         out << "COMBAT ACTIONS & SPELLS:\n";
@@ -1514,6 +1529,7 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
             }
         }
         out << "========================================================\n";
+
     }
     // Prints the formatted character sheet directly to the console window
     void printSheet(const Character& c) {

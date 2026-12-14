@@ -141,12 +141,14 @@
   <ItemGroup>
     <ClCompile Include="Action.cpp" />
     <ClCompile Include="Class.cpp" />
+    <ClCompile Include="ItemDatabase.cpp" />
     <ClCompile Include="Main.cpp" />
     <ClCompile Include="Race.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Action.h" />
     <ClInclude Include="Class.h" />
+    <ClInclude Include="ItemDatabase.h" />
     <ClInclude Include="Race.h" />
     <ClInclude Include="Stats.h" />
   </ItemGroup>
