@@ -58,7 +58,11 @@ My next stand up will go here...
 
 ### Week 3
 
-Stay tuned, this stand up is coming soon...
+	****I have completed some updates to the races, classes, and feats. I noticed I had left out a couple of races and feats, which was a simple fix, so I added them to the end. I have also added the feature to get a random name based on the selected race. I just needed to get a list of names to be added, then place them into the code.****
+	****I am currently looking at adding a feature to allow you to manually select spells. Then I will need to add items to be added to the character sheet. This will give players more control of the character. As well as adding a way to update a character sheet. This will help continue the character, instead of starting over.****
+	****I still need to add a method to add items to the character as well as a method to update characters. I believe that updating the character sheet will be harder than the method to add items to the sheet.****
+	****I have encountered the problem of placing added code in the wrong locations, and some link errors. I still find myself making syntax errors, and I need to work on it. I found that I was inputting lines of code in the wrong location, such as i had placed some lines of code at the beginning, when it should have been towards the end. I was also using () instead of <>, which most of the time, I was able to notice and correct on the spot.****
+	****I plan on improving my selection method, as of right now, it is mostly by random selection. This needs improving to give the player more control over their character, instead of just a random character. I plan to add the ability to manually select spells and the ability to add items. I will also need to find a way to update a character as needed. I will check my code to see if there is anything that I can do that will allow me to maintain my program and allow for updates. My classes are the way I know of to make them usable. If there are any improvements, they are currently outside my capability and can be improved on at a later time.**** 
 
 ### Week 4
 
