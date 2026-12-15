@@ -30,6 +30,8 @@ public:
     // Scans c.inventory for magic items and applies automatic stat overrides, AC, save, and HP bonuses
     static void applyMagicItemEffects(Character& c);
 
+    // Pre-populates c.inventory with official 2024 PHB Class & Background starting gear and starting Gold
+    static void applyStartingEquipment(Character& c);
 
 private:
     // Helper sub-menus for browsing categories or typing custom items manually

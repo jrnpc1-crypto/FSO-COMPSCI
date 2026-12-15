@@ -1447,14 +1447,17 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
             out << "  " << statNames[i] << ": " << c.scores[i]
                 << " (" << (mod >= 0 ? "+" : "") << mod << ")\n";
         }
-        // Saving Throws (adds Proficiency Bonus if proficient, marked with '')
+        // Saving Throws (adds Proficiency Bonus if proficient + any magic item saveBonus)
         out << "--------------------------------------------------------\n";
-        out << "SAVING THROWS ( = Proficient):\n";
+        out << "SAVING THROWS (* = Proficient"
+            << (c.saveBonus > 0 ? ", +" + std::to_string(c.saveBonus) + " Magic Item Bonus" : "")
+            << "):\n";
         for (int i = 0; i < ABILITY_COUNT; ++i) {
-            int saveMod = getModifier(c.scores[i]) + (c.savingThrowProfs[i] ? profBonus : 0);
+            int saveMod = getModifier(c.scores[i]) + (c.savingThrowProfs[i] ? profBonus : 0) + c.saveBonus;
             out << (c.savingThrowProfs[i] ? " * " : "   ")
                 << statNames[i] << ": " << (saveMod >= 0 ? "+" : "") << saveMod << "\n";
         }
+
         // Proficient Skills mapped to their governing ability score + Proficiency Bonus
         if (!c.skillProfs.empty()) {
             auto getSkillAbility = [](const std::string& sk) -> int {
@@ -1557,6 +1560,11 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
 
         // Save character data
         saveCharacterData(c);
+        for (const auto& sp : c.preparedSpells) {
+            file << "SPELL=" << sp.name << "|" << sp.level << "|" << static_cast<int>(sp.economy) << "|"
+                << (sp.isAttackRoll ? 1 : 0) << "|" << static_cast<int>(sp.saveAbility) << "|"
+                << sp.damageDice << "|" << sp.damageType << "|" << (sp.concentration ? 1 : 0) << "\n";
+        }
     }
 
     // Saves character state
@@ -1606,6 +1614,7 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
 
         c = Character{}; // Reset to clean defaults
         std::vector<std::string> savedExtraFeats; // Stores loaded General Feats, Epic Boons & Custom Feats
+        std::vector<Spell> savedSpells;           // Stores loaded hand-picked & custom spells
         std::string line;
 
         while (std::getline(file, line)) {
@@ -1647,6 +1656,20 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
                 c.proficientWeapons.push_back(w.name);
                 if (w.mastery != WeaponMastery::None) c.masteredWeapons.push_back(w.name);
             }
+            else if (key == "SPELL") {
+                std::istringstream ss(val);
+                std::string part;
+                Spell sp;
+                std::getline(ss, sp.name, '|');
+                std::getline(ss, part, '|'); sp.level = std::stoi(part);
+                std::getline(ss, part, '|'); sp.economy = static_cast<ActionEconomy>(std::stoi(part));
+                std::getline(ss, part, '|'); sp.isAttackRoll = (part == "1");
+                std::getline(ss, part, '|'); sp.saveAbility = static_cast<SpellAbility>(std::stoi(part));
+                std::getline(ss, sp.damageDice, '|');
+                std::getline(ss, sp.damageType, '|');
+                std::getline(ss, part, '|'); sp.concentration = (part == "1");
+                savedSpells.push_back(sp);
+            }
         }
 
         // Recompute derived stats, spell slots, features, AC, and combat actions
@@ -1654,19 +1677,37 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
         applyClassDetails(c, rng);
         c.hp = savedHp; // Preserve exact loaded HP
 
+        // Apply class Hit Dice, HP, starting weapons, spells, traits, and proficiencies
+        applyClassDetails(c, rng);
+
+        // Pre-populate starting Class & Background equipment into inventory
+        ItemDatabase::applyStartingEquipment(c);
+
+        // Open the interactive 2024 Feats & Epic Boons selector
+        FeatDatabase::openFeatMenu(c);
+
+        // Open the interactive D&D 2024 equipment catalog & manual item creator
+        ItemDatabase::openEquipmentMenu(c);
+
         // Re-append saved General Feats, Epic Boons, Fighting Styles, and Custom Feats
         for (const auto& ef : savedExtraFeats) {
             c.features.push_back(ef);
         }
 
+        // Restore saved hand-picked & custom spells if present
+        if (!savedSpells.empty()) {
+            c.preparedSpells = savedSpells;
+        }
+
         // Re-apply magic item AC and stat floor effects on load
         ItemDatabase::applyMagicItemEffects(c);
 
+        c.armorClass = calculateAC(c);
         c.actions = CombatSystem::buildActionList(
             c.level, c.scores, c.spellcastingAbility,
             c.equippedWeapons, c.proficientWeapons, c.masteredWeapons, c.preparedSpells
         );
-
         return true;
     }
+
 

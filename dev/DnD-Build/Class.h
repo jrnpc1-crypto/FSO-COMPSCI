@@ -83,6 +83,7 @@ struct Character {
     int hp = 10;
     int armorClass = 10;
     int initiativeBonus = 0;
+    int saveBonus = 0;
     std::vector<std::string> inventory;
     std::vector<OriginFeat> originFeats;
     std::vector<std::string> raceFeatures;

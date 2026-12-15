@@ -233,7 +233,7 @@ void ItemDatabase::openEquipmentMenu(Character& c) {
     );
 }
 
-// Scans c.inventory for magic items and automatically applies stat overrides, AC, and HP bonuses
+// Scans c.inventory for magic items and automatically applies stat overrides, AC, save, and HP bonuses
 void ItemDatabase::applyMagicItemEffects(Character& c) {
     auto hasItem = [&](const std::string& itemName) -> bool {
         for (const auto& entry : c.inventory) {
@@ -242,85 +242,57 @@ void ItemDatabase::applyMagicItemEffects(Character& c) {
             }
         }
         return false;
-        };
+        }; // <-- Make sure hasItem closes here!
 
     int oldConMod = getModifier(c.scores[CON]);
 
-    // 1. Ability Score Setting Magic Items (sets stat to the item's floor if current score is lower)
-    if (hasItem("Belt of Storm Giant Strength")) {
-        c.scores[STR] = std::max(c.scores[STR], 29);
-    }
-    else if (hasItem("Belt of Fire Giant Strength")) {
-        c.scores[STR] = std::max(c.scores[STR], 25);
-    }
-    else if (hasItem("Belt of Hill Giant Strength")) {
-        c.scores[STR] = std::max(c.scores[STR], 21);
-    }
-    else if (hasItem("Gauntlets of Ogre Power")) {
-        c.scores[STR] = std::max(c.scores[STR], 19);
-    }
+    // 1. Ability Score Setting Magic Items
+    if (hasItem("Belt of Storm Giant Strength"))      c.scores[STR] = std::max(c.scores[STR], 29);
+    else if (hasItem("Belt of Fire Giant Strength"))  c.scores[STR] = std::max(c.scores[STR], 25);
+    else if (hasItem("Belt of Hill Giant Strength"))  c.scores[STR] = std::max(c.scores[STR], 21);
+    else if (hasItem("Gauntlets of Ogre Power"))      c.scores[STR] = std::max(c.scores[STR], 19);
 
-    if (hasItem("Amulet of Health")) {
-        c.scores[CON] = std::max(c.scores[CON], 19);
-    }
-    if (hasItem("Headband of Intellect")) {
-        c.scores[INT] = std::max(c.scores[INT], 19);
-    }
-    if (hasItem("Eye and Hand of Vecna")) {
-        c.scores[STR] = std::max(c.scores[STR], 20);
-    }
+    if (hasItem("Amulet of Health"))       c.scores[CON] = std::max(c.scores[CON], 19);
+    if (hasItem("Headband of Intellect"))  c.scores[INT] = std::max(c.scores[INT], 19);
+    if (hasItem("Eye and Hand of Vecna"))  c.scores[STR] = std::max(c.scores[STR], 20);
 
-    // 2. Permanent Stat-Boosting Tomes & Manuals (+2 to score and cap, up to 30)
-    if (hasItem("Manual of Bodily Health")) {
-        c.scores[CON] = std::min(30, c.scores[CON] + 2);
-    }
-    if (hasItem("Tome of Clear Thought")) {
-        c.scores[INT] = std::min(30, c.scores[INT] + 2);
-    }
-    if (hasItem("Tome of Understanding")) {
-        c.scores[WIS] = std::min(30, c.scores[WIS] + 2);
-    }
-    if (hasItem("Tome of Leadership")) {
-        c.scores[CHA] = std::min(30, c.scores[CHA] + 2);
-    }
+    // 2. Permanent Stat-Boosting Tomes & Manuals
+    if (hasItem("Manual of Bodily Health")) c.scores[CON] = std::min(30, c.scores[CON] + 2);
+    if (hasItem("Tome of Clear Thought"))   c.scores[INT] = std::min(30, c.scores[INT] + 2);
+    if (hasItem("Tome of Understanding"))   c.scores[WIS] = std::min(30, c.scores[WIS] + 2);
+    if (hasItem("Tome of Leadership"))      c.scores[CHA] = std::min(30, c.scores[CHA] + 2);
 
-    // Recalculate Max HP retroactively if Constitution modifier increased (e.g., Amulet of Health)
+    // Recalculate Max HP retroactively if Constitution modifier increased
     int newConMod = getModifier(c.scores[CON]);
     if (newConMod > oldConMod) {
         c.hp += (newConMod - oldConMod) * c.level;
     }
 
-    // 3. Recalculate Base Armor Class, then apply Magic Item AC modifiers
+    // 3. Recalculate Base Armor Class, then apply Magic Item AC & Saving Throw modifiers
     c.armorClass = calculateAC(c);
 
-    // Robe of the Archmagi sets unarmored base AC to 15 + DEX
     if (hasItem("Robe of the Archmagi") && c.armor == ArmorType::Unarmored) {
         int dexMod = getModifier(c.scores[DEX]);
         int shieldBonus = c.hasShield ? 2 : 0;
         c.armorClass = std::max(c.armorClass, 15 + dexMod + shieldBonus);
     }
-
-    // Elven Chain acts as a Chain Shirt +1 (14 + DEX max +2) even without Medium Armor proficiency
     if (hasItem("Elven Chain")) {
         int dexMod = getModifier(c.scores[DEX]);
         int shieldBonus = c.hasShield ? 2 : 0;
         c.armorClass = std::max(c.armorClass, 14 + std::min(dexMod, 2) + shieldBonus);
     }
-
-    // Bracers of Defense: +2 AC when wearing no armor and using no shield
     if (hasItem("Bracers of Defense") && c.armor == ArmorType::Unarmored && !c.hasShield) {
         c.armorClass += 2;
     }
-
-    // Shield +1: Adds +1 AC on top of a standard shield (or +3 total if no shield was equipped yet)
     if (hasItem("Shield +1")) {
         c.armorClass += (c.hasShield ? 1 : 3);
     }
 
-    // Stacking Attunement AC Bonuses
-    if (hasItem("Cloak of Protection")) c.armorClass += 1;
-    if (hasItem("Ring of Protection"))  c.armorClass += 1;
-    if (hasItem("Staff of Power"))      c.armorClass += 2;
+    // Stacking Attunement AC & Saving Throw Bonuses
+    c.saveBonus = 0;
+    if (hasItem("Cloak of Protection")) { c.armorClass += 1; c.saveBonus += 1; }
+    if (hasItem("Ring of Protection")) { c.armorClass += 1; c.saveBonus += 1; }
+    if (hasItem("Staff of Power")) { c.armorClass += 2; c.saveBonus += 2; }
 }
 
 // Displays all 38 2024 PHB weapons and equips the selected weapon onto the character
@@ -456,4 +428,85 @@ void ItemDatabase::addManualGear(Character& c) {
     }
     c.inventory.push_back(entry);
     std::cout << "Added to inventory: " << entry << "\n";
+}
+// Pre-populates c.inventory with starting equipped weapons, 2024 PHB Class gear, and Background gear
+void ItemDatabase::applyStartingEquipment(Character& c) {
+    // 1. Add the character's randomly rolled starting weapons to inventory first
+    for (const auto& w : c.equippedWeapons) {
+        c.inventory.push_back(w.name + " (" + w.damageDice + " " + w.damageType + ")");
+    }
+
+    // 2. 2024 PHB Class Starting Gear & Starting Gold
+    switch (c.charClass) {
+    case CharacterClass::Barbarian:
+        c.inventory.push_back("Explorer's Pack (Class Gear)");
+        c.inventory.push_back("15 GP (Class Starting Gold)");
+        break;
+    case CharacterClass::Bard:
+        c.inventory.push_back("Entertainer's Pack & Musical Instrument (Class Gear)");
+        c.inventory.push_back("19 GP (Class Starting Gold)");
+        break;
+    case CharacterClass::Cleric:
+        c.inventory.push_back("Priest's Pack & Holy Symbol (Class Gear)");
+        c.inventory.push_back("7 GP (Class Starting Gold)");
+        break;
+    case CharacterClass::Druid:
+        c.inventory.push_back("Explorer's Pack, Herbalism Kit & Druidic Focus (Class Gear)");
+        c.inventory.push_back("9 GP (Class Starting Gold)");
+        break;
+    case CharacterClass::Fighter:
+        c.inventory.push_back("Dungeoneer's Pack (Class Gear)");
+        c.inventory.push_back("4 GP (Class Starting Gold)");
+        break;
+    case CharacterClass::Monk:
+        c.inventory.push_back("Explorer's Pack (Class Gear)");
+        c.inventory.push_back("11 GP (Class Starting Gold)");
+        break;
+    case CharacterClass::Paladin:
+        c.inventory.push_back("Priest's Pack & Holy Symbol (Class Gear)");
+        c.inventory.push_back("9 GP (Class Starting Gold)");
+        break;
+    case CharacterClass::Ranger:
+        c.inventory.push_back("Explorer's Pack & Quiver with 20 Arrows (Class Gear)");
+        c.inventory.push_back("7 GP (Class Starting Gold)");
+        break;
+    case CharacterClass::Rogue:
+        c.inventory.push_back("Burglar's Pack, Thieves' Tools & Quiver with 20 Arrows (Class Gear)");
+        c.inventory.push_back("8 GP (Class Starting Gold)");
+        break;
+    case CharacterClass::Sorcerer:
+        c.inventory.push_back("Dungeoneer's Pack & Arcane Focus (Class Gear)");
+        c.inventory.push_back("28 GP (Class Starting Gold)");
+        break;
+    case CharacterClass::Warlock:
+        c.inventory.push_back("Scholar's Pack & Arcane Focus (Class Gear)");
+        c.inventory.push_back("15 GP (Class Starting Gold)");
+        break;
+    case CharacterClass::Wizard:
+        c.inventory.push_back("Scholar's Pack, Spellbook & Arcane Focus (Class Gear)");
+        c.inventory.push_back("5 GP (Class Starting Gold)");
+        break;
+    }
+
+    // 3. 2024 PHB Background Starting Gear & Gold
+    switch (c.background) {
+    case CharacterBackground::Acolyte:
+        c.inventory.push_back("Calligrapher's Supplies, Book (Prayers), Holy Symbol, Parchment (10), Robe & 8 GP (Acolyte)");
+        break;
+    case CharacterBackground::Criminal:
+        c.inventory.push_back("Thieves' Tools, Crowbar, 2 Pouches, Traveler's Clothes & 16 GP (Criminal)");
+        break;
+    case CharacterBackground::Guard:
+        c.inventory.push_back("Gaming Set, Hooded Lantern, Manacles, Quiver, Traveler's Clothes & 12 GP (Guard)");
+        break;
+    case CharacterBackground::Guide:
+        c.inventory.push_back("Cartographer's Tools, Bedroll, Quiver, Tent, Traveler's Clothes & 3 GP (Guide)");
+        break;
+    case CharacterBackground::Sage:
+        c.inventory.push_back("Calligrapher's Supplies, Book (History), Parchment (8), Robe & 8 GP (Sage)");
+        break;
+    case CharacterBackground::Soldier:
+        c.inventory.push_back("Gaming Set, Healer's Kit, Quiver, Traveler's Clothes & 14 GP (Soldier)");
+        break;
+    }
 }
