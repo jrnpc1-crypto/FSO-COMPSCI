@@ -27,6 +27,10 @@ public:
     // Launches the interactive equipment browser and manual item creator for a Character
     static void openEquipmentMenu(Character& c);
 
+    // Scans c.inventory for magic items and applies automatic stat overrides, AC, save, and HP bonuses
+    static void applyMagicItemEffects(Character& c);
+
+
 private:
     // Helper sub-menus for browsing categories or typing custom items manually
     static void addCatalogWeapon(Character& c);

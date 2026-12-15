@@ -1,6 +1,7 @@
 #include "ItemDatabase.h"
 #include <iostream>
 #include <limits>
+#include <algorithm>
 
 // Returns all 38 official D&D 2024 PHB Simple and Martial weapons with their Weapon Masteries
 const std::vector<Weapon>& ItemDatabase::getAllWeapons() {
@@ -161,6 +162,7 @@ const std::vector<GearItem>& ItemDatabase::getAllGear() {
 { "Tome of Leadership",          "Magic Item", "Very Rare", "Read 48 hrs: Permanently increases CHA score & max cap by +2" },
 { "Robe of Scintillating Colors","Magic Item", "Very Rare", "Attunement: 3 charges; emit blinding/stunning light & impose Disadvantage" },
 { "Staff of Power",              "Magic Item", "Very Rare", "Attunement (Sorcerer/Warlock/Wizard): +2 AC/Saves/Spell Attacks, 20 charges" },
+
 // --- Legendary & Artifact Items (Levels 17–20) ---
 { "Belt of Storm Giant Strength","Magic Item", "Legendary", "Attunement: Sets Strength score to 29" },
 { "Cloak of Invisibility",       "Magic Item", "Legendary", "Attunement: Pull hood up for Invisible condition (2 hrs total)" },
@@ -172,9 +174,11 @@ const std::vector<GearItem>& ItemDatabase::getAllGear() {
     };
     return gear;
 }
+
 // Main interactive menu loop allowing the player to browse 2024 items or enter custom items manually
 void ItemDatabase::openEquipmentMenu(Character& c) {
     int choice = 0;
+
     while (true) {
         std::cout << "\n========================================================\n";
         std::cout << "         D&D 2024 EQUIPMENT & MANUAL ITEM CREATOR       \n";
@@ -190,6 +194,7 @@ void ItemDatabase::openEquipmentMenu(Character& c) {
         std::cout << " 9. Manually Create a Custom Gear / Magic Item\n";
         std::cout << "10. Finish Equipment Selection\n";
         std::cout << "Enter choice (1-10): ";
+
         if (!(std::cin >> choice) || choice < 1 || choice > 10) {
             std::cout << "Invalid selection. Please enter a number from 1 to 10.\n";
             std::cin.clear();
@@ -197,7 +202,9 @@ void ItemDatabase::openEquipmentMenu(Character& c) {
             continue;
         }
         std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+
         if (choice == 10) break;
+
         switch (choice) {
         case 1: addCatalogWeapon(c); break;
         case 2: addMagicWeapon(c); break;
@@ -210,7 +217,11 @@ void ItemDatabase::openEquipmentMenu(Character& c) {
         case 9: addManualGear(c); break;
         }
     }
-    // Refresh combat actions so newly equipped or manually created weapons appear on the sheet
+
+    // Apply automatic magic item stat overrides, HP, and AC modifiers
+    applyMagicItemEffects(c);
+
+    // Refresh combat actions so newly equipped weapons and magic stat boosts reflect in attack/damage
     c.actions = CombatSystem::buildActionList(
         c.level,
         c.scores,
@@ -221,6 +232,97 @@ void ItemDatabase::openEquipmentMenu(Character& c) {
         c.preparedSpells
     );
 }
+
+// Scans c.inventory for magic items and automatically applies stat overrides, AC, and HP bonuses
+void ItemDatabase::applyMagicItemEffects(Character& c) {
+    auto hasItem = [&](const std::string& itemName) -> bool {
+        for (const auto& entry : c.inventory) {
+            if (entry.find(itemName) != std::string::npos) {
+                return true;
+            }
+        }
+        return false;
+        };
+
+    int oldConMod = getModifier(c.scores[CON]);
+
+    // 1. Ability Score Setting Magic Items (sets stat to the item's floor if current score is lower)
+    if (hasItem("Belt of Storm Giant Strength")) {
+        c.scores[STR] = std::max(c.scores[STR], 29);
+    }
+    else if (hasItem("Belt of Fire Giant Strength")) {
+        c.scores[STR] = std::max(c.scores[STR], 25);
+    }
+    else if (hasItem("Belt of Hill Giant Strength")) {
+        c.scores[STR] = std::max(c.scores[STR], 21);
+    }
+    else if (hasItem("Gauntlets of Ogre Power")) {
+        c.scores[STR] = std::max(c.scores[STR], 19);
+    }
+
+    if (hasItem("Amulet of Health")) {
+        c.scores[CON] = std::max(c.scores[CON], 19);
+    }
+    if (hasItem("Headband of Intellect")) {
+        c.scores[INT] = std::max(c.scores[INT], 19);
+    }
+    if (hasItem("Eye and Hand of Vecna")) {
+        c.scores[STR] = std::max(c.scores[STR], 20);
+    }
+
+    // 2. Permanent Stat-Boosting Tomes & Manuals (+2 to score and cap, up to 30)
+    if (hasItem("Manual of Bodily Health")) {
+        c.scores[CON] = std::min(30, c.scores[CON] + 2);
+    }
+    if (hasItem("Tome of Clear Thought")) {
+        c.scores[INT] = std::min(30, c.scores[INT] + 2);
+    }
+    if (hasItem("Tome of Understanding")) {
+        c.scores[WIS] = std::min(30, c.scores[WIS] + 2);
+    }
+    if (hasItem("Tome of Leadership")) {
+        c.scores[CHA] = std::min(30, c.scores[CHA] + 2);
+    }
+
+    // Recalculate Max HP retroactively if Constitution modifier increased (e.g., Amulet of Health)
+    int newConMod = getModifier(c.scores[CON]);
+    if (newConMod > oldConMod) {
+        c.hp += (newConMod - oldConMod) * c.level;
+    }
+
+    // 3. Recalculate Base Armor Class, then apply Magic Item AC modifiers
+    c.armorClass = calculateAC(c);
+
+    // Robe of the Archmagi sets unarmored base AC to 15 + DEX
+    if (hasItem("Robe of the Archmagi") && c.armor == ArmorType::Unarmored) {
+        int dexMod = getModifier(c.scores[DEX]);
+        int shieldBonus = c.hasShield ? 2 : 0;
+        c.armorClass = std::max(c.armorClass, 15 + dexMod + shieldBonus);
+    }
+
+    // Elven Chain acts as a Chain Shirt +1 (14 + DEX max +2) even without Medium Armor proficiency
+    if (hasItem("Elven Chain")) {
+        int dexMod = getModifier(c.scores[DEX]);
+        int shieldBonus = c.hasShield ? 2 : 0;
+        c.armorClass = std::max(c.armorClass, 14 + std::min(dexMod, 2) + shieldBonus);
+    }
+
+    // Bracers of Defense: +2 AC when wearing no armor and using no shield
+    if (hasItem("Bracers of Defense") && c.armor == ArmorType::Unarmored && !c.hasShield) {
+        c.armorClass += 2;
+    }
+
+    // Shield +1: Adds +1 AC on top of a standard shield (or +3 total if no shield was equipped yet)
+    if (hasItem("Shield +1")) {
+        c.armorClass += (c.hasShield ? 1 : 3);
+    }
+
+    // Stacking Attunement AC Bonuses
+    if (hasItem("Cloak of Protection")) c.armorClass += 1;
+    if (hasItem("Ring of Protection"))  c.armorClass += 1;
+    if (hasItem("Staff of Power"))      c.armorClass += 2;
+}
+
 // Displays all 38 2024 PHB weapons and equips the selected weapon onto the character
 void ItemDatabase::addCatalogWeapon(Character& c) {
     const auto& weapons = getAllWeapons();
@@ -232,6 +334,7 @@ void ItemDatabase::addCatalogWeapon(Character& c) {
             << ", Mastery: " << CombatSystem::masteryToString(weapons[i].mastery) << "]\n";
     }
     std::cout << "Enter weapon number (1-" << weapons.size() << ", or 0 to cancel): ";
+
     size_t idx = 0;
     if (std::cin >> idx && idx >= 1 && idx <= weapons.size()) {
         std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
@@ -246,6 +349,7 @@ void ItemDatabase::addCatalogWeapon(Character& c) {
         std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
     }
 }
+
 // Displays high-tier magic weapons (Rare through Artifact) and equips the selected weapon
 void ItemDatabase::addMagicWeapon(Character& c) {
     const auto& magicWeapons = getMagicWeapons();

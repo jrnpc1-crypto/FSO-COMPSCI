@@ -1659,11 +1659,14 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
             c.features.push_back(ef);
         }
 
-        c.armorClass = calculateAC(c);
+        // Re-apply magic item AC and stat floor effects on load
+        ItemDatabase::applyMagicItemEffects(c);
+
         c.actions = CombatSystem::buildActionList(
             c.level, c.scores, c.spellcastingAbility,
             c.equippedWeapons, c.proficientWeapons, c.masteredWeapons, c.preparedSpells
         );
+
         return true;
     }
 
