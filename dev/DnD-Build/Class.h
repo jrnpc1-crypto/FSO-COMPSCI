@@ -71,10 +71,15 @@ enum class OriginFeat {
 };
 
 struct Character {
+    // Core Identity & Progression
     std::string name;
     CharacterRace race = CharacterRace::Human;
     CharacterClass charClass = CharacterClass::Fighter;
     std::string subclass;
+    bool isMulticlass = false;
+    CharacterClass secondClass = CharacterClass::Wizard;
+    std::string secondSubclass;
+    int secondLevel = 0; // Levels in secondary class (total level = level + secondLevel, max 20)
     CharacterBackground background = CharacterBackground::Soldier;
     int level = 1;
     ArmorType armor = ArmorType::Unarmored;
@@ -135,3 +140,5 @@ void saveCharacterData(const Character& c);
 
 // Loads a saved character from "<Name>.sav" into `outChar`; returns true if successful
 bool loadCharacterData(const std::string& filename, Character& outChar, std::mt19937& rng);
+// Prompts the user to add or advance a secondary class (enforcing total level <= 20)
+void addOrLevelMulticlass(Character& c, std::mt19937& rng);

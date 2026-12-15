@@ -430,12 +430,31 @@ int calculateAC(const Character& c) {
     }
     return ac;
 }
-// Populates the character's 9 spell slot levels based on class, subclass, and level
+// Helper returning effective caster levels contributed by a single class/subclass under 2024 rules
+int getEffectiveCasterLevels(CharacterClass cls, const std::string& sub, int clsLvl) {
+    if (clsLvl <= 0) return 0;
+    switch (cls) {
+    case CharacterClass::Bard:
+    case CharacterClass::Cleric:
+    case CharacterClass::Druid:
+    case CharacterClass::Sorcerer:
+    case CharacterClass::Wizard:
+        return clsLvl; // Full caster: 1x level
+    case CharacterClass::Paladin:
+    case CharacterClass::Ranger:
+        return (clsLvl + 1) / 2; // 2024 Half caster: half level rounded up
+    default:
+        if ((sub == "Eldritch Knight" || sub == "Arcane Trickster") && clsLvl >= 3) {
+            return clsLvl / 3; // 1/3 caster starting at level 3
+        }
+        return 0;
+    }
+}
+
+// Populates the character's 9 spell slot levels (supporting both single-class and 2024 Multiclassing)
 void applySpellSlots(Character& c) {
-    // Reset all spell slot counts 
     c.spellSlots.fill(0);
-    int lvl = c.level;
-    //Full Casters (Bard, Cleric, Druid, Sorcerer, Wizard): 20 levels x 9 spell slot levels
+
     static const std::array<std::array<int, 9>, 20> fullCasterTable = { {
     { 2,0,0,0,0,0,0,0,0 },{ 3,0,0,0,0,0,0,0,0 },{ 4,2,0,0,0,0,0,0,0 },{ 4,3,0,0,0,0,0,0,0 },
     { 4,3,2,0,0,0,0,0,0 },{ 4,3,3,0,0,0,0,0,0 },{ 4,3,3,1,0,0,0,0,0 },{ 4,3,3,2,0,0,0,0,0 },
@@ -443,43 +462,29 @@ void applySpellSlots(Character& c) {
     { 4,3,3,3,2,1,1,0,0 },{ 4,3,3,3,2,1,1,0,0 },{ 4,3,3,3,2,1,1,1,0 },{ 4,3,3,3,2,1,1,1,0 },
     { 4,3,3,3,2,1,1,1,1 },{ 4,3,3,3,3,1,1,1,1 },{ 4,3,3,3,3,2,1,1,1 },{ 4,3,3,3,3,2,2,1,1 }
     } };
-    //Half Casters (Paladin, Ranger): Gain spell slots starting at Level 1
-    static const std::array<std::array<int, 9>, 20> halfCasterTable = { {
-    { 2,0,0,0,0,0,0,0,0 },{ 2,0,0,0,0,0,0,0,0 },{ 3,0,0,0,0,0,0,0,0 },{ 3,0,0,0,0,0,0,0,0 },
-    { 4,2,0,0,0,0,0,0,0 },{ 4,2,0,0,0,0,0,0,0 },{ 4,3,0,0,0,0,0,0,0 },{ 4,3,0,0,0,0,0,0,0 },
-    { 4,3,2,0,0,0,0,0,0 },{ 4,3,2,0,0,0,0,0,0 },{ 4,3,3,0,0,0,0,0,0 },{ 4,3,3,0,0,0,0,0,0 },
-    { 4,3,3,1,0,0,0,0,0 },{ 4,3,3,1,0,0,0,0,0 },{ 4,3,3,2,0,0,0,0,0 },{ 4,3,3,2,0,0,0,0,0 },
-    { 4,3,3,3,1,0,0,0,0 },{ 4,3,3,3,1,0,0,0,0 },{ 4,3,3,3,2,0,0,0,0 },{ 4,3,3,3,2,0,0,0,0 }
-    } };
-    switch (c.charClass) {
-    case CharacterClass::Bard:
-    case CharacterClass::Cleric:
-    case CharacterClass::Druid:
-    case CharacterClass::Sorcerer:
-    case CharacterClass::Wizard:
-        c.spellSlots = fullCasterTable[lvl - 1];
-        break;
-    case CharacterClass::Paladin:
-    case CharacterClass::Ranger:
-        c.spellSlots = halfCasterTable[lvl - 1];
-        break;
-    case CharacterClass::Warlock: {
-        //Pact Magic: All slots share the same slot level 
-        int pactCount = (lvl == 1) ? 1 : (lvl <= 10) ? 2 : (lvl <= 16) ? 3 : 4;
-        int pactLevel = std::min(5, (lvl + 1) / 2);
-        c.spellSlots[pactLevel - 1] = pactCount;
-        break;
+
+    // Calculate combined effective spellcaster levels across primary and secondary classes
+    int effCasterLvl = getEffectiveCasterLevels(c.charClass, c.subclass, c.level);
+    if (c.isMulticlass) {
+        effCasterLvl += getEffectiveCasterLevels(c.secondClass, c.secondSubclass, c.secondLevel);
     }
-    default:
-        // 1/3 Casters (Eldritch Knight / Arcane Trickster)
-        if ((c.subclass == "Eldritch Knight" || c.subclass == "Arcane Trickster") && lvl >= 3) {
-            int effLvl = std::max(1, lvl / 3);
-            c.spellSlots = fullCasterTable[effLvl - 1];
-            c.spellcastingAbility = SpellAbility::INT;
-        }
-        break;
+
+    if (effCasterLvl > 0) {
+        effCasterLvl = std::min(20, effCasterLvl);
+        c.spellSlots = fullCasterTable[effCasterLvl - 1];
+    }
+
+    // Add Warlock Pact Magic slots separately if either primary or secondary class is Warlock
+    int warlockLvl = (c.charClass == CharacterClass::Warlock) ? c.level
+        : (c.isMulticlass && c.secondClass == CharacterClass::Warlock) ? c.secondLevel
+        : 0;
+    if (warlockLvl > 0) {
+        int pactCount = (warlockLvl == 1) ? 1 : (warlockLvl <= 10) ? 2 : (warlockLvl <= 16) ? 3 : 4;
+        int pactLevel = std::min(5, (warlockLvl + 1) / 2);
+        c.spellSlots[pactLevel - 1] += pactCount;
     }
 }
+
 //Background ability score increases (capped at 20) and assigns Origin Feats
 void applyBackgroundAndFeats(Character& c) {
     c.originFeats.clear();
@@ -1357,14 +1362,16 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
 
         return c;
     }
-    // Advances an character by 1 level (up to Level 20) and recalculates HP, spells, features, and actions
+    // Advances the character's primary class by 1 level (enforcing total character level <= 20)
     void levelUp(Character& c, std::mt19937& rng) {
-        if (c.level >= 20) {
-            std::cout << c.name << " is already at maximum level (20)!\n";
+        int totalLevel = c.level + (c.isMulticlass ? c.secondLevel : 0);
+        if (totalLevel >= 20) {
+            std::cout << c.name << " is already at maximum total character level (20)!\n";
             return;
         }
+
         c.level++;
-        // Determine average HP gain per level based on class Hit Die
+
         int conMod = getModifier(c.scores.at(CON));
         int avgGain = 5;
         switch (c.charClass) {
@@ -1376,15 +1383,15 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
         case CharacterClass::Wizard:    avgGain = 4; break;
         default:                        avgGain = 5; break;
         }
-        // Calculate total HP gained, including Dwarf (+1) and Tough (+2) per-level (minimum +1 HP)
+
         bool hasTough = (std::find(c.originFeats.begin(), c.originFeats.end(), OriginFeat::Tough) != c.originFeats.end());
         int hpGain = std::max(1, avgGain + conMod + (c.race == CharacterRace::Dwarf ? 1 : 0) + (hasTough ? 2 : 0));
         c.hp += hpGain;
-        // Refresh spell slots and prepared spells 
+
         applySpellSlots(c);
         refreshClassSpells(c, rng);
-        //Calculates Initiative 
-        int profBonus = CombatSystem::getProficiencyBonus(c.level);
+
+        int profBonus = CombatSystem::getProficiencyBonus(c.level + (c.isMulticlass ? c.secondLevel : 0));
         c.initiativeBonus = getModifier(c.scores.at(DEX));
         for (OriginFeat feat : c.originFeats) {
             if (feat == OriginFeat::Alert) {
@@ -1395,7 +1402,7 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
                 c.preparedSpells.push_back({ "Shield (Magic Initiate)",   1, ActionEconomy::Reaction, false, SpellAbility::NONE, "", "+5 AC",   false });
             }
         }
-        // Checks high-level saving throw
+
         if (c.charClass == CharacterClass::Monk && c.level >= 14) {
             c.savingThrowProfs.fill(true);
         }
@@ -1403,12 +1410,17 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
             c.savingThrowProfs[WIS] = true;
             c.savingThrowProfs[CHA] = true;
         }
-        //Refresh unlocked species traits, class features, AC, and combat actions
+
         applyRaceFeatures(c);
         applyClassFeatures(c);
+        if (c.isMulticlass) {
+            c.features.push_back("Multiclass: " + getClassName(c.secondClass) + " Level " + std::to_string(c.secondLevel) +
+                (c.secondLevel >= 3 ? " (" + c.secondSubclass + ")" : ""));
+        }
+
         c.armorClass = calculateAC(c);
         c.actions = CombatSystem::buildActionList(
-            c.level,
+            c.level + (c.isMulticlass ? c.secondLevel : 0),
             c.scores,
             c.spellcastingAbility,
             c.equippedWeapons,
@@ -1416,29 +1428,115 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
             c.masteredWeapons,
             c.preparedSpells
         );
-        std::cout << "\n*** LEVEL UP! " << c.name << " is now Level " << c.level
+
+        std::cout << "\n*** LEVEL UP! " << c.name << " is now " << getClassName(c.charClass)
+            << " Level " << c.level << " (+" << hpGain << " HP) ***\n";
+    }
+
+    // Helper returning the fixed average HP gain per level for any class
+    int getClassAvgHpGain(CharacterClass cls) {
+        switch (cls) {
+        case CharacterClass::Barbarian: return 7;
+        case CharacterClass::Fighter:
+        case CharacterClass::Paladin:
+        case CharacterClass::Ranger:    return 6;
+        case CharacterClass::Sorcerer:
+        case CharacterClass::Wizard:    return 4;
+        default:                        return 5;
+        }
+    }
+
+    // Adds a secondary class or advances an existing secondary class by +1 level (total level capped at 20)
+    void addOrLevelMulticlass(Character& c, std::mt19937& rng) {
+        int totalLevel = c.level + c.secondLevel;
+        if (totalLevel >= 20) {
+            std::cout << c.name << " is already at maximum total character level (20)!\n";
+            return;
+        }
+
+        if (!c.isMulticlass) {
+            std::cout << "\n--- Choose Secondary Class for Multiclassing ---\n";
+            CharacterClass picked = chooseClass();
+            if (picked == c.charClass) {
+                std::cout << "You already have " << getClassName(c.charClass) << " as your primary class!\n";
+                return;
+            }
+            c.isMulticlass = true;
+            c.secondClass = picked;
+            c.secondLevel = 1;
+            c.secondSubclass = "(Unlocks at Class Level 3)";
+        }
+        else {
+            c.secondLevel++;
+        }
+
+        // Prompt for secondary subclass once the secondary class reaches Level 3
+        if (c.secondLevel == 3) {
+            std::cout << "\n" << getClassName(c.secondClass) << " reached Level 3! Choose Subclass:\n";
+            c.secondSubclass = chooseSubclass(c.secondClass);
+        }
+
+        // Grant average Hit Die HP + CON + Dwarf/Tough bonuses for the new multiclass level
+        int conMod = getModifier(c.scores.at(CON));
+        int avgGain = getClassAvgHpGain(c.secondClass);
+        bool hasTough = (std::find(c.originFeats.begin(), c.originFeats.end(), OriginFeat::Tough) != c.originFeats.end());
+        int hpGain = std::max(1, avgGain + conMod + (c.race == CharacterRace::Dwarf ? 1 : 0) + (hasTough ? 2 : 0));
+        c.hp += hpGain;
+
+        // Assign a spellcasting ability if the secondary class is a caster and primary wasn't
+        if (c.spellcastingAbility == SpellAbility::NONE) {
+            if (c.secondClass == CharacterClass::Wizard) c.spellcastingAbility = SpellAbility::INT;
+            else if (c.secondClass == CharacterClass::Cleric || c.secondClass == CharacterClass::Druid || c.secondClass == CharacterClass::Ranger) c.spellcastingAbility = SpellAbility::WIS;
+            else if (c.secondClass == CharacterClass::Bard || c.secondClass == CharacterClass::Paladin || c.secondClass == CharacterClass::Sorcerer || c.secondClass == CharacterClass::Warlock) c.spellcastingAbility = SpellAbility::CHA;
+        }
+
+        // Refresh spell slots, features, AC, and combat actions using total character level
+        applySpellSlots(c);
+        applyClassFeatures(c);
+        c.features.push_back("Multiclass: " + getClassName(c.secondClass) + " Level " + std::to_string(c.secondLevel) +
+            (c.secondLevel >= 3 ? " (" + c.secondSubclass + ")" : ""));
+
+        c.armorClass = calculateAC(c);
+        c.actions = CombatSystem::buildActionList(
+            c.level + c.secondLevel, c.scores, c.spellcastingAbility,
+            c.equippedWeapons, c.proficientWeapons, c.masteredWeapons, c.preparedSpells
+        );
+
+        std::cout << "\n*** MULTICLASS UPDATE! " << c.name << " is now "
+            << getClassName(c.charClass) << " " << c.level << " / "
+            << getClassName(c.secondClass) << " " << c.secondLevel
             << " (+" << hpGain << " HP) ***\n";
     }
-    // Formats and writes the complete character sheet 
+
+    // Formats and writes the complete character sheet to any output stream (std::cout or std::ofstream)
     void writeSheet(std::ostream& out, const Character& c) {
-        int profBonus = CombatSystem::getProficiencyBonus(c.level);
-        // Header & side-by-side class ASCII emblem + core combat summary
+        int totalLvl = c.level + (c.isMulticlass ? c.secondLevel : 0);
+        int profBonus = CombatSystem::getProficiencyBonus(totalLvl);
+
         out << "========================================================\n";
         out << "             D&D 5e (2024) CHARACTER SHEET              \n";
         out << "========================================================\n";
+
+        std::string classLine = "Level:      " + std::to_string(c.level) + " " + getClassName(c.charClass) + " (" + c.subclass + ")";
+        if (c.isMulticlass) {
+            classLine += " / " + std::to_string(c.secondLevel) + " " + getClassName(c.secondClass) +
+                (c.secondLevel >= 3 ? " (" + c.secondSubclass + ")" : "");
+        }
+
         std::array<std::string, 5> art = getClassAsciiArt(c.charClass);
         std::array<std::string, 5> info = {
-        "Name:       " + c.name,
-        "Level:      " + std::to_string(c.level) + " " + getClassName(c.charClass) + " (" + c.subclass + ")",
-        "Background: " + getBackgroundName(c.background),
-        "Armor:      " + getArmorName(c.armor) + (c.hasShield ? " + Shield" : ""),
-        "HP: " + std::to_string(c.hp) + " | AC: " + std::to_string(c.armorClass) +
-        " | Init: " + (c.initiativeBonus >= 0 ? "+" : "") + std::to_string(c.initiativeBonus)
+            "Name:       " + c.name,
+            classLine,
+            "Background: " + getBackgroundName(c.background),
+            "Armor:      " + getArmorName(c.armor) + (c.hasShield ? " + Shield" : ""),
+            "HP: " + std::to_string(c.hp) + " | AC: " + std::to_string(c.armorClass) +
+                " | Init: " + (c.initiativeBonus >= 0 ? "+" : "") + std::to_string(c.initiativeBonus)
         };
+
         for (size_t i = 0; i < art.size(); ++i) {
             out << art[i] << " | " << info[i] << "\n";
         }
-        // Six core Ability Scores and their signed modifiers
+
         out << "--------------------------------------------------------\n";
         out << "ABILITY SCORES:\n";
         const std::array<std::string, 6> statNames = { "STR", "DEX", "CON", "INT", "WIS", "CHA" };
@@ -1447,7 +1545,7 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
             out << "  " << statNames[i] << ": " << c.scores[i]
                 << " (" << (mod >= 0 ? "+" : "") << mod << ")\n";
         }
-        // Saving Throws (adds Proficiency Bonus if proficient + any magic item saveBonus)
+
         out << "--------------------------------------------------------\n";
         out << "SAVING THROWS (* = Proficient"
             << (c.saveBonus > 0 ? ", +" + std::to_string(c.saveBonus) + " Magic Item Bonus" : "")
@@ -1458,7 +1556,6 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
                 << statNames[i] << ": " << (saveMod >= 0 ? "+" : "") << saveMod << "\n";
         }
 
-        // Proficient Skills mapped to their governing ability score + Proficiency Bonus
         if (!c.skillProfs.empty()) {
             auto getSkillAbility = [](const std::string& sk) -> int {
                 if (sk == "Athletics") return STR;
@@ -1467,6 +1564,7 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
                 if (sk == "Animal Handling" || sk == "Insight" || sk == "Medicine" || sk == "Perception" || sk == "Survival") return WIS;
                 return CHA;
                 };
+
             out << "--------------------------------------------------------\n";
             out << "SKILL PROFICIENCIES (PB +" << profBonus << "):\n";
             for (const auto& sk : c.skillProfs) {
@@ -1476,7 +1574,7 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
                     << (totalMod >= 0 ? "+" : "") << totalMod << "\n";
             }
         }
-        // Available Spell Slots by level 
+
         bool hasSlots = false;
         for (int s : c.spellSlots) {
             if (s > 0) { hasSlots = true; break; }
@@ -1491,7 +1589,6 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
             }
             out << "\n";
         }
-        // Origin Feats section
         if (!c.originFeats.empty()) {
             out << "--------------------------------------------------------\n";
             out << "ORIGIN FEATS:\n";
@@ -1499,7 +1596,6 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
                 out << "  * " << getOriginFeatName(feat) << "\n";
             }
         }
-        // Species / Racial traits section
         if (!c.raceFeatures.empty()) {
             out << "--------------------------------------------------------\n";
             out << "SPECIES / RACIAL ABILITIES:\n";
@@ -1507,7 +1603,6 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
                 out << "  * " << trait << "\n";
             }
         }
-        // Class features and ASI/Feat milestones section
         if (!c.features.empty()) {
             out << "--------------------------------------------------------\n";
             out << "CLASS ABILITIES & FEATURES:\n";
@@ -1515,8 +1610,6 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
                 out << "  * " << feat << "\n";
             }
         }
-
-        // Inventory & Equipment section (prints starting weapons, packs, potions, magic items, and custom items)
         if (!c.inventory.empty()) {
             out << "--------------------------------------------------------\n";
             out << "INVENTORY & EQUIPMENT:\n";
@@ -1524,8 +1617,6 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
                 out << "  * " << item << "\n";
             }
         }
-
-        // Combat actions, weapon attacks, and prepared spells with hit/save DC, damage, and notes
         out << "--------------------------------------------------------\n";
         out << "COMBAT ACTIONS & SPELLS:\n";
         for (const auto& act : c.actions) {
@@ -1537,19 +1628,15 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
             }
         }
         out << "========================================================\n";
-
     }
     // Prints the formatted character sheet directly to the console window
     void printSheet(const Character& c) {
         writeSheet(std::cout, c);
     }
-
-    // Exports the formatted character sheet to a "<Name>_Sheet.txt" file (and companion ".sav" file)
+    // Exports the formatted character sheet to a "_Sheet.txt" file (and companion ".sav" file)
     void saveSheetToFile(const Character& c) {
         std::string filename = c.name.empty() ? "CharacterSheet.txt" : (c.name + "_Sheet.txt");
         std::ofstream file(filename);
-
-        // Verify the file opened successfully before writing the sheet
         if (file.is_open()) {
             writeSheet(file, c);
             std::cout << "Saved character sheet to " << filename << "\n";
@@ -1557,17 +1644,9 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
         else {
             std::cout << "Error: Could not open file for saving.\n";
         }
-
-        // Save character data
         saveCharacterData(c);
-        for (const auto& sp : c.preparedSpells) {
-            file << "SPELL=" << sp.name << "|" << sp.level << "|" << static_cast<int>(sp.economy) << "|"
-                << (sp.isAttackRoll ? 1 : 0) << "|" << static_cast<int>(sp.saveAbility) << "|"
-                << sp.damageDice << "|" << sp.damageType << "|" << (sp.concentration ? 1 : 0) << "\n";
-        }
     }
-
-    // Saves character state
+    // Saves raw character state in a clean key=value format to ".sav"
     void saveCharacterData(const Character& c) {
         std::string filename = c.name.empty() ? "CharacterSheet.sav" : (c.name + ".sav");
         std::ofstream file(filename);
@@ -1577,6 +1656,10 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
         file << "RACE=" << static_cast<int>(c.race) << "\n";
         file << "CLASS=" << static_cast<int>(c.charClass) << "\n";
         file << "SUBCLASS=" << c.subclass << "\n";
+        file << "IS_MULTICLASS=" << (c.isMulticlass ? 1 : 0) << "\n";
+        file << "SECOND_CLASS=" << static_cast<int>(c.secondClass) << "\n";
+        file << "SECOND_SUBCLASS=" << c.secondSubclass << "\n";
+        file << "SECOND_LEVEL=" << c.secondLevel << "\n";
         file << "BACKGROUND=" << static_cast<int>(c.background) << "\n";
         file << "LEVEL=" << c.level << "\n";
         file << "ARMOR=" << static_cast<int>(c.armor) << "\n";
@@ -1588,7 +1671,6 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
         for (OriginFeat feat : c.originFeats) {
             file << "FEAT=" << static_cast<int>(feat) << "\n";
         }
-        // Save any selected General Feats, Fighting Styles, Epic Boons, or Custom Feats
         for (const auto& f : c.features) {
             if (f.rfind("Feat (", 0) == 0 || f.rfind("Custom Feat:", 0) == 0) {
                 file << "EXTRA_FEAT=" << f << "\n";
@@ -1605,6 +1687,11 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
                 << w.isFinesse << "|" << w.isLight << "|" << w.damageDice << "|"
                 << w.damageType << "|" << static_cast<int>(w.mastery) << "\n";
         }
+        for (const auto& sp : c.preparedSpells) {
+            file << "SPELL=" << sp.name << "|" << sp.level << "|" << static_cast<int>(sp.economy) << "|"
+                << (sp.isAttackRoll ? 1 : 0) << "|" << static_cast<int>(sp.saveAbility) << "|"
+                << sp.damageDice << "|" << sp.damageType << "|" << (sp.concentration ? 1 : 0) << "\n";
+        }
     }
 
     // Loads a saved ".sav" character file and rebuilds derived stats, spells, features, and combat actions
@@ -1612,9 +1699,9 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
         std::ifstream file(filename);
         if (!file.is_open()) return false;
 
-        c = Character{}; // Reset to clean defaults
-        std::vector<std::string> savedExtraFeats; // Stores loaded General Feats, Epic Boons & Custom Feats
-        std::vector<Spell> savedSpells;           // Stores loaded hand-picked & custom spells
+        c = Character{};
+        std::vector<std::string> savedExtraFeats;
+        std::vector<Spell> savedSpells;
         std::string line;
 
         while (std::getline(file, line)) {
@@ -1627,6 +1714,10 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
             else if (key == "RACE") c.race = static_cast<CharacterRace>(std::stoi(val));
             else if (key == "CLASS") c.charClass = static_cast<CharacterClass>(std::stoi(val));
             else if (key == "SUBCLASS") c.subclass = val;
+            else if (key == "IS_MULTICLASS") c.isMulticlass = (std::stoi(val) == 1);
+            else if (key == "SECOND_CLASS") c.secondClass = static_cast<CharacterClass>(std::stoi(val));
+            else if (key == "SECOND_SUBCLASS") c.secondSubclass = val;
+            else if (key == "SECOND_LEVEL") c.secondLevel = std::stoi(val);
             else if (key == "BACKGROUND") c.background = static_cast<CharacterBackground>(std::stoi(val));
             else if (key == "LEVEL") c.level = std::stoi(val);
             else if (key == "ARMOR") c.armor = static_cast<ArmorType>(std::stoi(val));
@@ -1672,42 +1763,32 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
             }
         }
 
-        // Recompute derived stats, spell slots, features, AC, and combat actions
         int savedHp = c.hp;
         applyClassDetails(c, rng);
-        c.hp = savedHp; // Preserve exact loaded HP
+        c.hp = savedHp;
 
-        // Apply class Hit Dice, HP, starting weapons, spells, traits, and proficiencies
-        applyClassDetails(c, rng);
+        // Re-apply combined multiclass spell slots and secondary class tag if multiclassed
+        applySpellSlots(c);
+        if (c.isMulticlass) {
+            c.features.push_back("Multiclass: " + getClassName(c.secondClass) + " Level " + std::to_string(c.secondLevel) +
+                (c.secondLevel >= 3 ? " (" + c.secondSubclass + ")" : ""));
+        }
 
-        // Pre-populate starting Class & Background equipment into inventory
-        ItemDatabase::applyStartingEquipment(c);
-
-        // Open the interactive 2024 Feats & Epic Boons selector
-        FeatDatabase::openFeatMenu(c);
-
-        // Open the interactive D&D 2024 equipment catalog & manual item creator
-        ItemDatabase::openEquipmentMenu(c);
-
-        // Re-append saved General Feats, Epic Boons, Fighting Styles, and Custom Feats
         for (const auto& ef : savedExtraFeats) {
             c.features.push_back(ef);
         }
 
-        // Restore saved hand-picked & custom spells if present
         if (!savedSpells.empty()) {
             c.preparedSpells = savedSpells;
         }
 
-        // Re-apply magic item AC and stat floor effects on load
         ItemDatabase::applyMagicItemEffects(c);
 
         c.armorClass = calculateAC(c);
         c.actions = CombatSystem::buildActionList(
-            c.level, c.scores, c.spellcastingAbility,
+            c.level + (c.isMulticlass ? c.secondLevel : 0),
+            c.scores, c.spellcastingAbility,
             c.equippedWeapons, c.proficientWeapons, c.masteredWeapons, c.preparedSpells
         );
         return true;
     }
-
-
