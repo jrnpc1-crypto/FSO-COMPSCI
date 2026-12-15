@@ -1,5 +1,6 @@
 #include "Class.h"
 #include "ItemDatabase.h"
+#include "FeatDatabase.h"
 #include <algorithm>
 #include <cmath>
 #include <fstream>
@@ -8,6 +9,7 @@
 #include <numeric>
 #include <iomanip>
 #include <functional>
+#include <sstream>
 
 // Rolls 4D6s, drops the lowest, and returns the sum of the highest three
 int roll4d6DropLowest(std::mt19937& rng) {
@@ -1344,10 +1346,13 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
         // Apply class Hit Dice, HP, starting weapons, spells, traits, and proficiencies
         applyClassDetails(c, rng);
 
+        // Open the interactive 2024 Feats & Epic Boons selector
+        FeatDatabase::openFeatMenu(c);
+
         // Open the interactive D&D 2024 equipment catalog & manual item creator
         ItemDatabase::openEquipmentMenu(c);
 
-        // Calculate final Armor Class after all stats, armor, and shield selections are set
+        // Calculate final Armor Class after all stats, feats, armor, and shield selections are set
         c.armorClass = calculateAC(c);
 
         return c;
@@ -1536,7 +1541,7 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
         writeSheet(std::cout, c);
     }
 
-    // Exports the formatted character sheet to a "<Name>_Sheet.txt" file (or "CharacterSheet.txt" if unnamed)
+    // Exports the formatted character sheet to a "<Name>_Sheet.txt" file (and companion ".sav" file)
     void saveSheetToFile(const Character& c) {
         std::string filename = c.name.empty() ? "CharacterSheet.txt" : (c.name + "_Sheet.txt");
         std::ofstream file(filename);
@@ -1549,4 +1554,116 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
         else {
             std::cout << "Error: Could not open file for saving.\n";
         }
+
+        // Save character data
+        saveCharacterData(c);
     }
+
+    // Saves character state
+    void saveCharacterData(const Character& c) {
+        std::string filename = c.name.empty() ? "CharacterSheet.sav" : (c.name + ".sav");
+        std::ofstream file(filename);
+        if (!file.is_open()) return;
+
+        file << "NAME=" << c.name << "\n";
+        file << "RACE=" << static_cast<int>(c.race) << "\n";
+        file << "CLASS=" << static_cast<int>(c.charClass) << "\n";
+        file << "SUBCLASS=" << c.subclass << "\n";
+        file << "BACKGROUND=" << static_cast<int>(c.background) << "\n";
+        file << "LEVEL=" << c.level << "\n";
+        file << "ARMOR=" << static_cast<int>(c.armor) << "\n";
+        file << "SHIELD=" << (c.hasShield ? 1 : 0) << "\n";
+        file << "HP=" << c.hp << "\n";
+        file << "SCORES=" << c.scores[0] << " " << c.scores[1] << " " << c.scores[2] << " "
+            << c.scores[3] << " " << c.scores[4] << " " << c.scores[5] << "\n";
+
+        for (OriginFeat feat : c.originFeats) {
+            file << "FEAT=" << static_cast<int>(feat) << "\n";
+        }
+        // Save any selected General Feats, Fighting Styles, Epic Boons, or Custom Feats
+        for (const auto& f : c.features) {
+            if (f.rfind("Feat (", 0) == 0 || f.rfind("Custom Feat:", 0) == 0) {
+                file << "EXTRA_FEAT=" << f << "\n";
+            }
+        }
+        for (const auto& sk : c.skillProfs) {
+            file << "SKILL=" << sk << "\n";
+        }
+        for (const auto& item : c.inventory) {
+            file << "ITEM=" << item << "\n";
+        }
+        for (const auto& w : c.equippedWeapons) {
+            file << "WEAPON=" << w.name << "|" << w.isMartial << "|" << w.isRanged << "|"
+                << w.isFinesse << "|" << w.isLight << "|" << w.damageDice << "|"
+                << w.damageType << "|" << static_cast<int>(w.mastery) << "\n";
+        }
+    }
+
+    // Loads a saved ".sav" character file and rebuilds derived stats, spells, features, and combat actions
+    bool loadCharacterData(const std::string& filename, Character& c, std::mt19937& rng) {
+        std::ifstream file(filename);
+        if (!file.is_open()) return false;
+
+        c = Character{}; // Reset to clean defaults
+        std::vector<std::string> savedExtraFeats; // Stores loaded General Feats, Epic Boons & Custom Feats
+        std::string line;
+
+        while (std::getline(file, line)) {
+            size_t eq = line.find('=');
+            if (eq == std::string::npos) continue;
+            std::string key = line.substr(0, eq);
+            std::string val = line.substr(eq + 1);
+
+            if (key == "NAME") c.name = val;
+            else if (key == "RACE") c.race = static_cast<CharacterRace>(std::stoi(val));
+            else if (key == "CLASS") c.charClass = static_cast<CharacterClass>(std::stoi(val));
+            else if (key == "SUBCLASS") c.subclass = val;
+            else if (key == "BACKGROUND") c.background = static_cast<CharacterBackground>(std::stoi(val));
+            else if (key == "LEVEL") c.level = std::stoi(val);
+            else if (key == "ARMOR") c.armor = static_cast<ArmorType>(std::stoi(val));
+            else if (key == "SHIELD") c.hasShield = (std::stoi(val) == 1);
+            else if (key == "HP") c.hp = std::stoi(val);
+            else if (key == "SCORES") {
+                std::istringstream ss(val);
+                for (int i = 0; i < ABILITY_COUNT; ++i) ss >> c.scores[i];
+            }
+            else if (key == "FEAT") c.originFeats.push_back(static_cast<OriginFeat>(std::stoi(val)));
+            else if (key == "EXTRA_FEAT") savedExtraFeats.push_back(val);
+            else if (key == "SKILL") c.skillProfs.push_back(val);
+            else if (key == "ITEM") c.inventory.push_back(val);
+            else if (key == "WEAPON") {
+                std::istringstream ss(val);
+                std::string part;
+                Weapon w;
+                std::getline(ss, w.name, '|');
+                std::getline(ss, part, '|'); w.isMartial = (part == "1");
+                std::getline(ss, part, '|'); w.isRanged = (part == "1");
+                std::getline(ss, part, '|'); w.isFinesse = (part == "1");
+                std::getline(ss, part, '|'); w.isLight = (part == "1");
+                std::getline(ss, w.damageDice, '|');
+                std::getline(ss, w.damageType, '|');
+                std::getline(ss, part, '|'); w.mastery = static_cast<WeaponMastery>(std::stoi(part));
+                c.equippedWeapons.push_back(w);
+                c.proficientWeapons.push_back(w.name);
+                if (w.mastery != WeaponMastery::None) c.masteredWeapons.push_back(w.name);
+            }
+        }
+
+        // Recompute derived stats, spell slots, features, AC, and combat actions
+        int savedHp = c.hp;
+        applyClassDetails(c, rng);
+        c.hp = savedHp; // Preserve exact loaded HP
+
+        // Re-append saved General Feats, Epic Boons, Fighting Styles, and Custom Feats
+        for (const auto& ef : savedExtraFeats) {
+            c.features.push_back(ef);
+        }
+
+        c.armorClass = calculateAC(c);
+        c.actions = CombatSystem::buildActionList(
+            c.level, c.scores, c.spellcastingAbility,
+            c.equippedWeapons, c.proficientWeapons, c.masteredWeapons, c.preparedSpells
+        );
+        return true;
+    }
+

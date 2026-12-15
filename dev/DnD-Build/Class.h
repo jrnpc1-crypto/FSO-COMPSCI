@@ -129,3 +129,8 @@ void printSheet(const Character& c);
 void saveSheetToFile(const Character& c);
 void applyProficiencies(Character& c, std::mt19937& rng);
 void applyExpertise(Character& c);
+// Saves raw character data to "<Name>.sav" for lossless reloading and updating
+void saveCharacterData(const Character& c);
+
+// Loads a saved character from "<Name>.sav" into `outChar`; returns true if successful
+bool loadCharacterData(const std::string& filename, Character& outChar, std::mt19937& rng);
