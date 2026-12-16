@@ -710,170 +710,192 @@ void applyRaceFeatures(Character& c) {
     }
 }
 //PHB 2024 class features 
-void applyClassFeatures(Character& c) {
-    c.features.clear();
-    int lvl = c.level;
-    // 1. Universal 2024 Ability Score Improvement (ASI) / Feat milestones shared by all classes
-    if (lvl >= 4)  c.features.push_back("Level 4: Ability Score Improvement / General Feat");
-    if (lvl >= 8)  c.features.push_back("Level 8: Ability Score Improvement / General Feat");
-    if (lvl >= 12) c.features.push_back("Level 12: Ability Score Improvement / General Feat");
-    if (lvl >= 16) c.features.push_back("Level 16: Ability Score Improvement / General Feat");
-    if (lvl >= 19) c.features.push_back("Level 19: Epic Boon Feat");
-    //2. Class-specific progression milestones
-    switch (c.charClass) {
+// Populates all 2024 PHB class features and ASI/Feat milestones for a given class up to `lvl`
+void appendFeaturesForClass(
+    std::vector<std::string>& outFeatures,
+    CharacterClass cls,
+    const std::string& sub,
+    int lvl,
+    const std::string& prefix)
+{
+    if (lvl <= 0) return;
+
+    // 1. Class-specific Ability Score Improvement (ASI) / Feat milestones
+    if (lvl >= 4)  outFeatures.push_back(prefix + "Level 4: Ability Score Improvement / General Feat");
+    if (lvl >= 8)  outFeatures.push_back(prefix + "Level 8: Ability Score Improvement / General Feat");
+    if (lvl >= 12) outFeatures.push_back(prefix + "Level 12: Ability Score Improvement / General Feat");
+    if (lvl >= 16) outFeatures.push_back(prefix + "Level 16: Ability Score Improvement / General Feat");
+    if (lvl >= 19) outFeatures.push_back(prefix + "Level 19: Epic Boon Feat");
+
+    // 2. Class-specific progression milestones (including Subclass unlock at Class Level 3)
+    switch (cls) {
     case CharacterClass::Barbarian:
-        if (lvl >= 1)  c.features.push_back("Rage, Unarmored Defense, Weapon Mastery (2)");
-        if (lvl >= 2)  c.features.push_back("Danger Sense, Reckless Attack");
-        if (lvl >= 3)  c.features.push_back("Primal Knowledge, Subclass: " + c.subclass);
-        if (lvl >= 5)  c.features.push_back("Extra Attack, Fast Movement (+10 ft)");
-        if (lvl >= 7)  c.features.push_back("Feral Instinct, Instinctive Pounce");
-        if (lvl >= 9)  c.features.push_back("Brutal Strike (+1d10)");
-        if (lvl >= 11) c.features.push_back("Relentless Rage");
-        if (lvl >= 13) c.features.push_back("Improved Brutal Strike");
-        if (lvl >= 15) c.features.push_back("Persistent Rage");
-        if (lvl >= 17) c.features.push_back("Improved Brutal Strike (+2d10)");
-        if (lvl >= 18) c.features.push_back("Indomitable Might");
-        if (lvl >= 20) c.features.push_back("Primal Champion (+4 STR & CON, max 25)"); // Capstone stat boost
+        if (lvl >= 1)  outFeatures.push_back(prefix + "Rage, Unarmored Defense, Weapon Mastery (2)");
+        if (lvl >= 2)  outFeatures.push_back(prefix + "Danger Sense, Reckless Attack");
+        if (lvl >= 3)  outFeatures.push_back(prefix + "Primal Knowledge, Subclass: " + sub);
+        if (lvl >= 5)  outFeatures.push_back(prefix + "Extra Attack, Fast Movement (+10 ft)");
+        if (lvl >= 7)  outFeatures.push_back(prefix + "Feral Instinct, Instinctive Pounce");
+        if (lvl >= 9)  outFeatures.push_back(prefix + "Brutal Strike (+1d10)");
+        if (lvl >= 11) outFeatures.push_back(prefix + "Relentless Rage");
+        if (lvl >= 13) outFeatures.push_back(prefix + "Improved Brutal Strike");
+        if (lvl >= 15) outFeatures.push_back(prefix + "Persistent Rage");
+        if (lvl >= 17) outFeatures.push_back(prefix + "Improved Brutal Strike (+2d10)");
+        if (lvl >= 18) outFeatures.push_back(prefix + "Indomitable Might");
+        if (lvl >= 20) outFeatures.push_back(prefix + "Primal Champion (+4 STR & CON, max 25)");
         break;
     case CharacterClass::Bard:
-        if (lvl >= 1)  c.features.push_back("Bardic Inspiration (d6), Spellcasting");
-        if (lvl >= 2)  c.features.push_back("Expertise (2 skills), Jack of All Trades");
-        if (lvl >= 3)  c.features.push_back("Subclass: " + c.subclass);
-        if (lvl >= 5)  c.features.push_back("Font of Inspiration (d8, Short Rest recharge)");
-        if (lvl >= 7)  c.features.push_back("Countercharm");
-        if (lvl >= 9)  c.features.push_back("Expertise (2 more skills)");
-        if (lvl >= 10) c.features.push_back("Magical Secrets (Bardic Inspiration d10)");
-        if (lvl >= 15) c.features.push_back("Bardic Inspiration (d12)");
-        if (lvl >= 18) c.features.push_back("Superior Inspiration");
-        if (lvl >= 20) c.features.push_back("Words of Creation (Power Word Heal & Kill)");
+        if (lvl >= 1)  outFeatures.push_back(prefix + "Bardic Inspiration (d6), Spellcasting");
+        if (lvl >= 2)  outFeatures.push_back(prefix + "Expertise (2 skills), Jack of All Trades");
+        if (lvl >= 3)  outFeatures.push_back(prefix + "Subclass: " + sub);
+        if (lvl >= 5)  outFeatures.push_back(prefix + "Font of Inspiration (d8, Short Rest recharge)");
+        if (lvl >= 7)  outFeatures.push_back(prefix + "Countercharm");
+        if (lvl >= 9)  outFeatures.push_back(prefix + "Expertise (2 more skills)");
+        if (lvl >= 10) outFeatures.push_back(prefix + "Magical Secrets (Bardic Inspiration d10)");
+        if (lvl >= 15) outFeatures.push_back(prefix + "Bardic Inspiration (d12)");
+        if (lvl >= 18) outFeatures.push_back(prefix + "Superior Inspiration");
+        if (lvl >= 20) outFeatures.push_back(prefix + "Words of Creation (Power Word Heal & Kill)");
         break;
     case CharacterClass::Cleric:
-        if (lvl >= 1)  c.features.push_back("Spellcasting, Divine Order (Protector or Thaumaturge)");
-        if (lvl >= 2)  c.features.push_back("Channel Divinity (Turn Undead / Divine Spark)");
-        if (lvl >= 3)  c.features.push_back("Subclass: " + c.subclass);
-        if (lvl >= 5)  c.features.push_back("Sear Undead");
-        if (lvl >= 7)  c.features.push_back("Blessed Strikes (Divine Strike or Potent Spellcasting)");
-        if (lvl >= 10) c.features.push_back("Divine Intervention");
-        if (lvl >= 14) c.features.push_back("Improved Blessed Strikes");
-        if (lvl >= 20) c.features.push_back("Greater Divine Intervention");
+        if (lvl >= 1)  outFeatures.push_back(prefix + "Spellcasting, Divine Order (Protector or Thaumaturge)");
+        if (lvl >= 2)  outFeatures.push_back(prefix + "Channel Divinity (Turn Undead / Divine Spark)");
+        if (lvl >= 3)  outFeatures.push_back(prefix + "Subclass: " + sub);
+        if (lvl >= 5)  outFeatures.push_back(prefix + "Sear Undead");
+        if (lvl >= 7)  outFeatures.push_back(prefix + "Blessed Strikes (Divine Strike or Potent Spellcasting)");
+        if (lvl >= 10) outFeatures.push_back(prefix + "Divine Intervention");
+        if (lvl >= 14) outFeatures.push_back(prefix + "Improved Blessed Strikes");
+        if (lvl >= 20) outFeatures.push_back(prefix + "Greater Divine Intervention");
         break;
     case CharacterClass::Druid:
-        if (lvl >= 1)  c.features.push_back("Spellcasting, Druidic, Primal Order (Magician or Warden)");
-        if (lvl >= 2)  c.features.push_back("Wild Shape, Wild Companion");
-        if (lvl >= 3)  c.features.push_back("Subclass: " + c.subclass);
-        if (lvl >= 5)  c.features.push_back("Wild Resurgence");
-        if (lvl >= 7)  c.features.push_back("Elemental Fury (Potent Spellcasting or Primal Strike)");
-        if (lvl >= 15) c.features.push_back("Improved Elemental Fury");
-        if (lvl >= 18) c.features.push_back("Beast Spells");
-        if (lvl >= 20) c.features.push_back("Archdruid");
+        if (lvl >= 1)  outFeatures.push_back(prefix + "Spellcasting, Druidic, Primal Order (Magician or Warden)");
+        if (lvl >= 2)  outFeatures.push_back(prefix + "Wild Shape, Wild Companion");
+        if (lvl >= 3)  outFeatures.push_back(prefix + "Subclass: " + sub);
+        if (lvl >= 5)  outFeatures.push_back(prefix + "Wild Resurgence");
+        if (lvl >= 7)  outFeatures.push_back(prefix + "Elemental Fury (Potent Spellcasting or Primal Strike)");
+        if (lvl >= 15) outFeatures.push_back(prefix + "Improved Elemental Fury");
+        if (lvl >= 18) outFeatures.push_back(prefix + "Beast Spells");
+        if (lvl >= 20) outFeatures.push_back(prefix + "Archdruid");
         break;
     case CharacterClass::Fighter:
-        if (lvl >= 1)  c.features.push_back("Fighting Style, Second Wind, Weapon Mastery (3)");
-        if (lvl >= 2)  c.features.push_back("Action Surge (1/rest), Tactical Mind");
-        if (lvl >= 3)  c.features.push_back("Subclass: " + c.subclass);
-        if (lvl >= 5)  c.features.push_back("Extra Attack, Tactical Shift");
-        if (lvl >= 6)  c.features.push_back("Level 6: Bonus Fighter ASI / Feat"); // Fighter extra ASI
-        if (lvl >= 9)  c.features.push_back("Indomitable (1/day), Tactical Master");
-        if (lvl >= 11) c.features.push_back("Two Extra Attacks (3 attacks/Action)");
-        if (lvl >= 13) c.features.push_back("Indomitable (2/day), Studied Attacks");
-        if (lvl >= 14) c.features.push_back("Level 14: Bonus Fighter ASI / Feat"); // Fighter extra ASI
-        if (lvl >= 17) c.features.push_back("Action Surge (2/rest), Indomitable (3/day)");
-        if (lvl >= 20) c.features.push_back("Three Extra Attacks (4 attacks/Action)");
+        if (lvl >= 1)  outFeatures.push_back(prefix + "Fighting Style, Second Wind, Weapon Mastery (3)");
+        if (lvl >= 2)  outFeatures.push_back(prefix + "Action Surge (1/rest), Tactical Mind");
+        if (lvl >= 3)  outFeatures.push_back(prefix + "Subclass: " + sub);
+        if (lvl >= 5)  outFeatures.push_back(prefix + "Extra Attack, Tactical Shift");
+        if (lvl >= 6)  outFeatures.push_back(prefix + "Level 6: Bonus Fighter ASI / Feat");
+        if (lvl >= 9)  outFeatures.push_back(prefix + "Indomitable (1/day), Tactical Master");
+        if (lvl >= 11) outFeatures.push_back(prefix + "Two Extra Attacks (3 attacks/Action)");
+        if (lvl >= 13) outFeatures.push_back(prefix + "Indomitable (2/day), Studied Attacks");
+        if (lvl >= 14) outFeatures.push_back(prefix + "Level 14: Bonus Fighter ASI / Feat");
+        if (lvl >= 17) outFeatures.push_back(prefix + "Action Surge (2/rest), Indomitable (3/day)");
+        if (lvl >= 20) outFeatures.push_back(prefix + "Three Extra Attacks (4 attacks/Action)");
         break;
     case CharacterClass::Monk:
-        if (lvl >= 1)  c.features.push_back("Martial Arts (1d6), Unarmored Defense");
-        if (lvl >= 2)  c.features.push_back("Monk's Focus, Unarmored Movement (+10 ft), Uncanny Metabolism");
-        if (lvl >= 3)  c.features.push_back("Deflect Attacks, Subclass: " + c.subclass);
-        if (lvl >= 4)  c.features.push_back("Slow Fall");
-        if (lvl >= 5)  c.features.push_back("Extra Attack, Stunning Strike, Martial Arts (1d8)");
-        if (lvl >= 6)  c.features.push_back("Empowered Strikes (Force damage)");
-        if (lvl >= 7)  c.features.push_back("Evasion");
-        if (lvl >= 9)  c.features.push_back("Acrobatic Movement");
-        if (lvl >= 10) c.features.push_back("Heightened Focus, Self-Restoration");
-        if (lvl >= 11) c.features.push_back("Martial Arts (1d10)");
-        if (lvl >= 13) c.features.push_back("Deflect Energy");
-        if (lvl >= 14) c.features.push_back("Disciplined Survivor (Proficiency in all saves)");
-        if (lvl >= 15) c.features.push_back("Perfect Focus");
-        if (lvl >= 17) c.features.push_back("Martial Arts (1d12)");
-        if (lvl >= 18) c.features.push_back("Superior Defense");
-        if (lvl >= 20) c.features.push_back("Body and Mind (+4 DEX & WIS, max 25)"); // Capstone stat boost
+        if (lvl >= 1)  outFeatures.push_back(prefix + "Martial Arts (1d6), Unarmored Defense");
+        if (lvl >= 2)  outFeatures.push_back(prefix + "Monk's Focus, Unarmored Movement (+10 ft), Uncanny Metabolism");
+        if (lvl >= 3)  outFeatures.push_back(prefix + "Deflect Attacks, Subclass: " + sub);
+        if (lvl >= 4)  outFeatures.push_back(prefix + "Slow Fall");
+        if (lvl >= 5)  outFeatures.push_back(prefix + "Extra Attack, Stunning Strike, Martial Arts (1d8)");
+        if (lvl >= 6)  outFeatures.push_back(prefix + "Empowered Strikes (Force damage)");
+        if (lvl >= 7)  outFeatures.push_back(prefix + "Evasion");
+        if (lvl >= 9)  outFeatures.push_back(prefix + "Acrobatic Movement");
+        if (lvl >= 10) outFeatures.push_back(prefix + "Heightened Focus, Self-Restoration");
+        if (lvl >= 11) outFeatures.push_back(prefix + "Martial Arts (1d10)");
+        if (lvl >= 13) outFeatures.push_back(prefix + "Deflect Energy");
+        if (lvl >= 14) outFeatures.push_back(prefix + "Disciplined Survivor (Proficiency in all saves)");
+        if (lvl >= 15) outFeatures.push_back(prefix + "Perfect Focus");
+        if (lvl >= 17) outFeatures.push_back(prefix + "Martial Arts (1d12)");
+        if (lvl >= 18) outFeatures.push_back(prefix + "Superior Defense");
+        if (lvl >= 20) outFeatures.push_back(prefix + "Body and Mind (+4 DEX & WIS, max 25)");
         break;
     case CharacterClass::Paladin:
-        if (lvl >= 1)  c.features.push_back("Lay on Hands, Spellcasting, Weapon Mastery (2)");
-        if (lvl >= 2)  c.features.push_back("Fighting Style, Paladin's Smite (Free Divine Smite 1/day)");
-        if (lvl >= 3)  c.features.push_back("Channel Divinity, Subclass: " + c.subclass);
-        if (lvl >= 5)  c.features.push_back("Extra Attack, Faithful Steed");
-        if (lvl >= 6)  c.features.push_back("Aura of Protection (+CHA to saves)");
-        if (lvl >= 9)  c.features.push_back("Abjure Foes");
-        if (lvl >= 10) c.features.push_back("Aura of Courage");
-        if (lvl >= 11) c.features.push_back("Radiant Strikes (+1d8 Radiant on melee hits)");
-        if (lvl >= 14) c.features.push_back("Restoring Touch");
-        if (lvl >= 18) c.features.push_back("Aura Expansion (30 ft)");
+        if (lvl >= 1)  outFeatures.push_back(prefix + "Lay on Hands, Spellcasting, Weapon Mastery (2)");
+        if (lvl >= 2)  outFeatures.push_back(prefix + "Fighting Style, Paladin's Smite (Free Divine Smite 1/day)");
+        if (lvl >= 3)  outFeatures.push_back(prefix + "Channel Divinity, Subclass: " + sub);
+        if (lvl >= 5)  outFeatures.push_back(prefix + "Extra Attack, Faithful Steed");
+        if (lvl >= 6)  outFeatures.push_back(prefix + "Aura of Protection (+CHA to saves)");
+        if (lvl >= 9)  outFeatures.push_back(prefix + "Abjure Foes");
+        if (lvl >= 10) outFeatures.push_back(prefix + "Aura of Courage");
+        if (lvl >= 11) outFeatures.push_back(prefix + "Radiant Strikes (+1d8 Radiant on melee hits)");
+        if (lvl >= 14) outFeatures.push_back(prefix + "Restoring Touch");
+        if (lvl >= 18) outFeatures.push_back(prefix + "Aura Expansion (30 ft)");
         break;
     case CharacterClass::Ranger:
-        if (lvl >= 1)  c.features.push_back("Spellcasting, Favored Enemy (Free Hunter's Mark), Weapon Mastery (2)");
-        if (lvl >= 2)  c.features.push_back("Deft Explorer, Fighting Style");
-        if (lvl >= 3)  c.features.push_back("Subclass: " + c.subclass);
-        if (lvl >= 5)  c.features.push_back("Extra Attack");
-        if (lvl >= 6)  c.features.push_back("Roving (+10 ft speed, Climb & Swim speed)");
-        if (lvl >= 9)  c.features.push_back("Expertise (2 skills)");
-        if (lvl >= 10) c.features.push_back("Tireless");
-        if (lvl >= 13) c.features.push_back("Relentless Hunter (Unbreakable Hunter's Mark concentration)");
-        if (lvl >= 14) c.features.push_back("Nature's Veil");
-        if (lvl >= 17) c.features.push_back("Precise Hunter (Advantage vs Hunter's Mark target)");
-        if (lvl >= 18) c.features.push_back("Feral Senses (Blindsight 30 ft)");
-        if (lvl >= 20) c.features.push_back("Foe Slayer (Hunter's Mark die becomes d10)");
+        if (lvl >= 1)  outFeatures.push_back(prefix + "Spellcasting, Favored Enemy (Free Hunter's Mark), Weapon Mastery (2)");
+        if (lvl >= 2)  outFeatures.push_back(prefix + "Deft Explorer, Fighting Style");
+        if (lvl >= 3)  outFeatures.push_back(prefix + "Subclass: " + sub);
+        if (lvl >= 5)  outFeatures.push_back(prefix + "Extra Attack");
+        if (lvl >= 6)  outFeatures.push_back(prefix + "Roving (+10 ft speed, Climb & Swim speed)");
+        if (lvl >= 9)  outFeatures.push_back(prefix + "Expertise (2 skills)");
+        if (lvl >= 10) outFeatures.push_back(prefix + "Tireless");
+        if (lvl >= 13) outFeatures.push_back(prefix + "Relentless Hunter (Unbreakable Hunter's Mark concentration)");
+        if (lvl >= 14) outFeatures.push_back(prefix + "Nature's Veil");
+        if (lvl >= 17) outFeatures.push_back(prefix + "Precise Hunter (Advantage vs Hunter's Mark target)");
+        if (lvl >= 18) outFeatures.push_back(prefix + "Feral Senses (Blindsight 30 ft)");
+        if (lvl >= 20) outFeatures.push_back(prefix + "Foe Slayer (Hunter's Mark die becomes d10)");
         break;
     case CharacterClass::Rogue:
-        if (lvl >= 1)  c.features.push_back("Expertise (2 skills), Sneak Attack (1d6), Thieves' Cant, Weapon Mastery (2)");
-        if (lvl >= 2)  c.features.push_back("Cunning Action");
-        if (lvl >= 3)  c.features.push_back("Steady Aim, Subclass: " + c.subclass);
-        if (lvl >= 5)  c.features.push_back("Cunning Strike, Uncanny Dodge (Sneak Attack 3d6)");
-        if (lvl >= 6)  c.features.push_back("Expertise (2 more skills)");
-        if (lvl >= 7)  c.features.push_back("Evasion, Reliable Talent");
-        if (lvl >= 10) c.features.push_back("Level 10: Bonus Rogue ASI / Feat"); // Rogue extra ASI
-        if (lvl >= 11) c.features.push_back("Improved Cunning Strike (Sneak Attack 6d6)");
-        if (lvl >= 14) c.features.push_back("Devious Strikes");
-        if (lvl >= 15) c.features.push_back("Slippery Mind (WIS & CHA save proficiency)");
-        if (lvl >= 18) c.features.push_back("Elusive");
-        if (lvl >= 20) c.features.push_back("Stroke of Luck (Sneak Attack 10d6)");
+        if (lvl >= 1)  outFeatures.push_back(prefix + "Expertise (2 skills), Sneak Attack (1d6), Thieves' Cant, Weapon Mastery (2)");
+        if (lvl >= 2)  outFeatures.push_back(prefix + "Cunning Action");
+        if (lvl >= 3)  outFeatures.push_back(prefix + "Steady Aim, Subclass: " + sub);
+        if (lvl >= 5)  outFeatures.push_back(prefix + "Cunning Strike, Uncanny Dodge (Sneak Attack 3d6)");
+        if (lvl >= 6)  outFeatures.push_back(prefix + "Expertise (2 more skills)");
+        if (lvl >= 7)  outFeatures.push_back(prefix + "Evasion, Reliable Talent");
+        if (lvl >= 10) outFeatures.push_back(prefix + "Level 10: Bonus Rogue ASI / Feat");
+        if (lvl >= 11) outFeatures.push_back(prefix + "Improved Cunning Strike (Sneak Attack 6d6)");
+        if (lvl >= 14) outFeatures.push_back(prefix + "Devious Strikes");
+        if (lvl >= 15) outFeatures.push_back(prefix + "Slippery Mind (WIS & CHA save proficiency)");
+        if (lvl >= 18) outFeatures.push_back(prefix + "Elusive");
+        if (lvl >= 20) outFeatures.push_back(prefix + "Stroke of Luck (Sneak Attack 10d6)");
         break;
     case CharacterClass::Sorcerer:
-        if (lvl >= 1)  c.features.push_back("Spellcasting, Innate Sorcery");
-        if (lvl >= 2)  c.features.push_back("Font of Magic (Sorcery Points), Metamagic (2 options)");
-        if (lvl >= 3)  c.features.push_back("Subclass: " + c.subclass);
-        if (lvl >= 5)  c.features.push_back("Sorcerous Restoration");
-        if (lvl >= 7)  c.features.push_back("Sorcery Incarnate");
-        if (lvl >= 10) c.features.push_back("Metamagic (2 more options)");
-        if (lvl >= 17) c.features.push_back("Metamagic (2 more options)");
-        if (lvl >= 20) c.features.push_back("Arcane Apotheosis");
+        if (lvl >= 1)  outFeatures.push_back(prefix + "Spellcasting, Innate Sorcery");
+        if (lvl >= 2)  outFeatures.push_back(prefix + "Font of Magic (Sorcery Points), Metamagic (2 options)");
+        if (lvl >= 3)  outFeatures.push_back(prefix + "Subclass: " + sub);
+        if (lvl >= 5)  outFeatures.push_back(prefix + "Sorcerous Restoration");
+        if (lvl >= 7)  outFeatures.push_back(prefix + "Sorcery Incarnate");
+        if (lvl >= 10) outFeatures.push_back(prefix + "Metamagic (2 more options)");
+        if (lvl >= 17) outFeatures.push_back(prefix + "Metamagic (2 more options)");
+        if (lvl >= 20) outFeatures.push_back(prefix + "Arcane Apotheosis");
         break;
     case CharacterClass::Warlock:
-        if (lvl >= 1)  c.features.push_back("Eldritch Invocations (1), Pact Magic");
-        if (lvl >= 2)  c.features.push_back("Magical Cunning, Eldritch Invocations (3 total)");
-        if (lvl >= 3)  c.features.push_back("Subclass: " + c.subclass);
-        if (lvl >= 5)  c.features.push_back("Eldritch Invocations (5 total)");
-        if (lvl >= 9)  c.features.push_back("Contact Patron, Eldritch Invocations (7 total)");
-        if (lvl >= 11) c.features.push_back("Mystic Arcanum (6th-level spell)");
-        if (lvl >= 13) c.features.push_back("Mystic Arcanum (7th-level spell)");
-        if (lvl >= 15) c.features.push_back("Mystic Arcanum (8th-level spell), Eldritch Invocations (9 total)");
-        if (lvl >= 17) c.features.push_back("Mystic Arcanum (9th-level spell)");
-        if (lvl >= 18) c.features.push_back("Eldritch Invocations (10 total)");
-        if (lvl >= 20) c.features.push_back("Eldritch Master");
+        if (lvl >= 1)  outFeatures.push_back(prefix + "Eldritch Invocations (1), Pact Magic");
+        if (lvl >= 2)  outFeatures.push_back(prefix + "Magical Cunning, Eldritch Invocations (3 total)");
+        if (lvl >= 3)  outFeatures.push_back(prefix + "Subclass: " + sub);
+        if (lvl >= 5)  outFeatures.push_back(prefix + "Eldritch Invocations (5 total)");
+        if (lvl >= 9)  outFeatures.push_back(prefix + "Contact Patron, Eldritch Invocations (7 total)");
+        if (lvl >= 11) outFeatures.push_back(prefix + "Mystic Arcanum (6th-level spell)");
+        if (lvl >= 13) outFeatures.push_back(prefix + "Mystic Arcanum (7th-level spell)");
+        if (lvl >= 15) outFeatures.push_back(prefix + "Mystic Arcanum (8th-level spell), Eldritch Invocations (9 total)");
+        if (lvl >= 17) outFeatures.push_back(prefix + "Mystic Arcanum (9th-level spell)");
+        if (lvl >= 18) outFeatures.push_back(prefix + "Eldritch Invocations (10 total)");
+        if (lvl >= 20) outFeatures.push_back(prefix + "Eldritch Master");
         break;
     case CharacterClass::Wizard:
-        if (lvl >= 1)  c.features.push_back("Spellcasting, Ritual Adept, Arcane Recovery");
-        if (lvl >= 2)  c.features.push_back("Scholar (Expertise in an academic skill)");
-        if (lvl >= 3)  c.features.push_back("Subclass: " + c.subclass);
-        if (lvl >= 5)  c.features.push_back("Memorize Spell");
-        if (lvl >= 18) c.features.push_back("Spell Mastery");
-        if (lvl >= 20) c.features.push_back("Signature Spells");
+        if (lvl >= 1)  outFeatures.push_back(prefix + "Spellcasting, Ritual Adept, Arcane Recovery");
+        if (lvl >= 2)  outFeatures.push_back(prefix + "Scholar (Expertise in an academic skill)");
+        if (lvl >= 3)  outFeatures.push_back(prefix + "Subclass: " + sub);
+        if (lvl >= 5)  outFeatures.push_back(prefix + "Memorize Spell");
+        if (lvl >= 18) outFeatures.push_back(prefix + "Spell Mastery");
+        if (lvl >= 20) outFeatures.push_back(prefix + "Signature Spells");
         break;
-    }
-    // Alphabetize unlocked class features and ASI milestones for cleaner output
-    std::sort(c.features.begin(), c.features.end());
 }
-//Randomly picks item from a pool
+}
+// Populates all unlocked features for the primary class (and secondary class if multiclassed)
+void applyClassFeatures(Character& c) {
+    c.features.clear();
+
+    // Label features with their class name when multiclassed so both progressions are easy to distinguish
+    std::string primaryPrefix = c.isMulticlass ? ("[" + getClassName(c.charClass) + "] ") : "";
+    appendFeaturesForClass(c.features, c.charClass, c.subclass, c.level, primaryPrefix);
+
+    if (c.isMulticlass && c.secondLevel > 0) {
+        std::string secondaryPrefix = "[" + getClassName(c.secondClass) + "] ";
+        appendFeaturesForClass(c.features, c.secondClass, c.secondSubclass, c.secondLevel, secondaryPrefix);
+    }
+
+    std::sort(c.features.begin(), c.features.end());
+} // <-- Make sure there is NO extra std::sort(c.features...) or '}' below this line!
+
+// Template helper to randomly pick `count` unique items from a copy of `pool`
 template <typename T>
 std::vector<T> pickRandomItems(std::vector<T> pool, size_t count, std::mt19937& rng) {
     if (pool.empty() || count == 0) return {};
@@ -883,6 +905,7 @@ std::vector<T> pickRandomItems(std::vector<T> pool, size_t count, std::mt19937& 
     }
     return pool;
 }
+
 // Applies active mechanical bonuses from Origin Feats (HP, Initiative, and Magic Initiate spells)
 void applyOriginFeatEffects(Character& c) {
     int profBonus = CombatSystem::getProficiencyBonus(c.level);
