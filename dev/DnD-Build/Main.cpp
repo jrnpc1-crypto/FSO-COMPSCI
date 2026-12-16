@@ -11,6 +11,7 @@
 // Interactive multi-step editor loop for loaded ".sav" characters
 void runCharacterEditorLoop(Character& hero, std::mt19937& rng) {
     int updateChoice = 0;
+    SpellDatabase::openInvocationMenu(hero);
 
     while (true) {
         std::cout << "\n========================================================\n";
