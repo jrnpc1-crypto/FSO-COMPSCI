@@ -3,7 +3,7 @@
 #include <iostream>
 #include <limits>
 
-// Returns a comprehensive D&D 2024 PHB Spellbook catalog (Cantrips through Level 9)
+// Returns a comprehensive DnD 2024 PHB Spellbook catalog (Cantrips through Level 9)
 const std::vector<Spell>& SpellDatabase::getAllSpells() {
     static const std::vector<Spell> spells = {
 // --- Cantrips (Level 0) ---
@@ -100,6 +100,7 @@ const std::vector<Spell>& SpellDatabase::getAllSpells() {
 { "Mass Cure Wounds",   5, ActionEconomy::Action,      false, SpellAbility::NONE, "5d8",  "Healing",   false },
 { "Synaptic Static",    5, ActionEconomy::Action,      false, SpellAbility::INT,  "8d6",  "Psychic",   false },
 { "Wall of Force",      5, ActionEconomy::Action,      false, SpellAbility::NONE, "",     "Control",   true },
+
 // --- Level 6 Spells ---
 { "Chain Lightning",    6, ActionEconomy::Action,      false, SpellAbility::DEX,  "10d8", "Lightning", false },
 { "Disintegrate",       6, ActionEconomy::Action,      false, SpellAbility::DEX,  "10d6+40","Force",   false },
@@ -107,6 +108,7 @@ const std::vector<Spell>& SpellDatabase::getAllSpells() {
 { "Heal",       6, ActionEconomy::Action,      false, SpellAbility::NONE, "70",   "Healing",   false },
 { "Heroes' Feast",      6, ActionEconomy::Action,      false, SpellAbility::NONE, "2d10", "Buff",      false },
 { "Sunbeam",    6, ActionEconomy::Action,      false, SpellAbility::CON,  "6d8",  "Radiant",   true },
+
 // --- Level 7 Spells ---
 { "Crown of Stars",     7, ActionEconomy::Action,      true,  SpellAbility::NONE, "4d12", "Radiant",   false },
 { "Finger of Death",    7, ActionEconomy::Action,      false, SpellAbility::CON,  "7d8+30","Necrotic", false },
@@ -115,6 +117,7 @@ const std::vector<Spell>& SpellDatabase::getAllSpells() {
 { "Plane Shift",7, ActionEconomy::Action,      true,  SpellAbility::CHA,  "",     "Utility",   false },
 { "Reverse Gravity",    7, ActionEconomy::Action,      false, SpellAbility::DEX,  "",     "Control",   true },
 { "Teleport",   7, ActionEconomy::Action,      false, SpellAbility::NONE, "",     "Utility",   false },
+
 // --- Level 8 Spells ---
 { "Antimagic Field",    8, ActionEconomy::Action,      false, SpellAbility::NONE, "",     "Control",   true },
 { "Dominate Monster",   8, ActionEconomy::Action,      false, SpellAbility::WIS,  "",     "Control",   true },
@@ -123,6 +126,7 @@ const std::vector<Spell>& SpellDatabase::getAllSpells() {
 { "Mind Blank", 8, ActionEconomy::Action,      false, SpellAbility::NONE, "",     "Buff",      false },
 { "Power Word Stun",    8, ActionEconomy::Action,      false, SpellAbility::CON,  "",     "Control",   false },
 { "Sunburst",   8, ActionEconomy::Action,      false, SpellAbility::CON,  "12d6", "Radiant",   false },
+
 // --- Level 9 Spells ---
 { "Foresight",  9, ActionEconomy::Action,      false, SpellAbility::NONE, "",     "Buff",      false },
 { "Gate",       9, ActionEconomy::Action,      false, SpellAbility::NONE, "",     "Summon",    true },
@@ -136,7 +140,7 @@ const std::vector<Spell>& SpellDatabase::getAllSpells() {
     };
     return spells;
 }
-// Main interactive Spellbook menu allowing players to hand-pick spells, clear auto-spells, or add custom spells
+//Spellbook menu allowing players to hand-pick spells, clear auto-spells, or add custom spells
 void SpellDatabase::openSpellbookMenu(Character& c) {
     // Ensure non-casters who pick spells get a default spellcasting ability (INT/WIS/CHA)
     if (c.spellcastingAbility == SpellAbility::NONE) {
@@ -158,7 +162,7 @@ else {
     int choice = 0;
     while (true) {
 std::cout << "\n========================================================\n";
-std::cout << "  D&D 2024 SPELLBOOK & CUSTOM SPELLS    \n";
+std::cout << "  DnD 2024 SPELLBOOK & CUSTOM SPELLS    \n";
 std::cout << "========================================================\n";
 std::cout << " Currently Prepared (" << c.preparedSpells.size() << " spells)\n";
 std::cout << " 0. Browse Cantrips (Level 0)\n";
@@ -188,7 +192,7 @@ else if (choice == 11) {
     }
     refreshSpellActions(c);
 }
-// Filters getAllSpells() by level (0..9) and appends the chosen spell to c.preparedSpells
+// Filters All Spells by level and appends the chosen spell to prepared Spells
 void SpellDatabase::browseSpellsByLevel(Character& c, int spellLevel) {
     const auto& allSpells = getAllSpells();
     std::vector<Spell> filtered;
@@ -213,7 +217,7 @@ std::cout << "\n";
     if (std::cin >> idx && idx >= 1 && idx <= filtered.size()) {
 std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
 const Spell& chosen = filtered[idx - 1];
-// Prevent duplicate spells in preparedSpells
+// Prevent duplicate spells in prepared Spells
 bool alreadyPrepared = std::any_of(c.preparedSpells.begin(), c.preparedSpells.end(),
     [&](const Spell& s) { return s.name == chosen.name; });
 if (alreadyPrepared) {
@@ -274,7 +278,7 @@ if (std::cin >> saveStat && saveStat >= 0 && saveStat <= 5) {
     c.preparedSpells.push_back(customSp);
     std::cout << "Added custom spell: " << customSp.name << "\n";
 }
-// Sorts prepared spells by level and rebuilds CombatActions so Spell Attack/Save DC update immediately
+// Sorts prepared spells by level and rebuilds Combat Actions so Spell Attack/Save DC 
 void SpellDatabase::refreshSpellActions(Character& c) {
     std::sort(c.preparedSpells.begin(), c.preparedSpells.end(), [](const Spell& a, const Spell& b) {
 if (a.level != b.level) return a.level < b.level;
@@ -290,10 +294,9 @@ c.masteredWeapons,
 c.preparedSpells
     );
 }
-// Opens an interactive menu for Warlocks to select specific 2024 PHB Eldritch Invocations
+// Opens an interactive menu for Warlocks to select 2024 PHB Eldritch Invocations
 void SpellDatabase::openInvocationMenu(Character& c) {
-    // Check if primary or secondary class is Warlock and determine max invocations allowed
-    int warlockLvl = (c.charClass == CharacterClass::Warlock) ? c.level
+int warlockLvl = (c.charClass == CharacterClass::Warlock) ? c.level
 : (c.isMulticlass && c.secondClass == CharacterClass::Warlock) ? c.secondLevel
 : 0;
     if (warlockLvl <= 0) return;

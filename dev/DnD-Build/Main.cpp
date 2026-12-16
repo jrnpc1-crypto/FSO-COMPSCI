@@ -8,7 +8,7 @@
 #include <random>
 #include <string>
 
-// Interactive multi-step editor loop for loaded ".sav" characters
+// Editor for loaded ".sav" characters
 void runCharacterEditorLoop(Character& hero, std::mt19937& rng) {
     int updateChoice = 0;
     SpellDatabase::openInvocationMenu(hero);
@@ -67,11 +67,11 @@ void runCharacterEditorLoop(Character& hero, std::mt19937& rng) {
             std::cout << "Updated Armor Class to " << hero.armorClass << ".\n";
         }
         else if (updateChoice == 4) {
-            // Open full 2024 weapon/gear/magic item catalog & custom creator
+            //Full 2024 weapon/gear/magic item catalog & custom creator
             ItemDatabase::openEquipmentMenu(hero);
         }
         else if (updateChoice == 5) {
-            // Remove an item by number from hero.inventory (and unequip if it was a weapon)
+            //Removes an item from hero.inventory 
             if (hero.inventory.empty()) {
                 std::cout << "Inventory is currently empty.\n";
                 continue;
@@ -87,7 +87,6 @@ void runCharacterEditorLoop(Character& hero, std::mt19937& rng) {
                 std::string removed = hero.inventory[idx - 1];
                 hero.inventory.erase(hero.inventory.begin() + (idx - 1));
 
-                // Also remove from equippedWeapons if a matching weapon was removed
                 for (size_t w = 0; w < hero.equippedWeapons.size(); ++w) {
                     if (removed.find(hero.equippedWeapons[w].name) == 0) {
                         hero.equippedWeapons.erase(hero.equippedWeapons.begin() + w);
@@ -108,16 +107,16 @@ void runCharacterEditorLoop(Character& hero, std::mt19937& rng) {
             std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
         }
         else if (updateChoice == 6) {
-            // Open 2024 Feats & Epic Boons menu
+            //2024 Feats & Epic Boons menu
             FeatDatabase::openFeatMenu(hero);
             ItemDatabase::applyMagicItemEffects(hero);
         }
         else if (updateChoice == 7) {
-            // Open 2024 Spellbook & custom spell menu
+            //2024 Spellbook & custom spell menu
             SpellDatabase::openSpellbookMenu(hero);
         }
         else if (updateChoice == 8) {
-            // Remove a prepared spell by number from hero.preparedSpells
+            //Remove a prepared spell 
             if (hero.preparedSpells.empty()) {
                 std::cout << "Spellbook is currently empty.\n";
                 continue;
@@ -145,7 +144,7 @@ void runCharacterEditorLoop(Character& hero, std::mt19937& rng) {
             std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
         }
         else if (updateChoice == 9) {
-            // Preview the sheet mid-session without exiting the editor
+            //Preview the sheet mid-session without exiting the editor
             printSheet(hero);
         }
     }
@@ -172,13 +171,13 @@ int main() {
             return 1;
         }
 
-        // Show loaded sheet, then enter the multi-step interactive editor loop
+        //Show loaded sheet, then enter the multi-step interactive editor loop
         printSheet(hero);
         runCharacterEditorLoop(hero, rng);
         printSheet(hero);
     }
     else {
-        // Create a brand-new character
+        //Creates a new character
         std::string name;
         std::cout << "Enter character name: ";
         std::getline(std::cin, name);
@@ -199,7 +198,7 @@ int main() {
         printSheet(hero);
     }
 
-    // Export both the printable .txt sheet and the updated .sav file
+    // Export both the .txt and the .sav file
     char saveChoice = 'y';
     std::cout << "\nSave character sheet to a printable .txt file (and .sav)? (y/n): ";
     std::cin >> saveChoice;

@@ -6,14 +6,14 @@
 // Represents a selectable DnD PHB 2024 Feat or Epic Boon
 struct FeatEntry {
     std::string name;
-    std::string category;     // "Origin", "General", "Fighting Style", or "Epic Boon"
-    std::string prerequisite; // e.g., "Level 4+", "Level 19+", "Spellcasting", "None"
-    std::string summary;      // Brief mechanical summary
-    int maxScoreCap = 20;     // 20 for General Feats, 30 for Epic Boons
-    bool grantsAsi = false;   // True if the feat grants a +1 Ability Score Increase
+    std::string category;   
+    std::string prerequisite; 
+    std::string summary;   
+    int maxScoreCap = 20;    
+    bool grantsAsi = false; 
 };
 
-// Dedicated class managing all PHB 2024 Origin, General, Fighting Style, and Epic Boon Feats
+//All PHB 2024 Origin, General, Fighting Style, and Epic Boon Feats
 class FeatDatabase {
 public:
     // Returns all 10 official PHB 2024 Origin Feats
@@ -28,7 +28,7 @@ public:
     // Returns all 12 official PHB 2024 Epic Boon Feats (Level 19+)
     static const std::vector<FeatEntry>& getEpicBoons();
 
-    // Opens an interactive menu to select Feats/Epic Boons (or type a custom feat) and apply +1 ASI
+    // Opens a menu to select Feats/Epic Boons (or type a custom feat) 
     static void openFeatMenu(Character& c);
 
 private:

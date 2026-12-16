@@ -127,7 +127,7 @@ std::vector<CombatAction> CombatSystem::buildActionList(
 }
 
 bool CombatSystem::castSpell(int spellLevel, std::array<int, 9>& currentSlots) {
-    if (spellLevel == 0) return true; // Cantrips don't consume slots
+    if (spellLevel == 0) return true; 
     if (spellLevel < 1 || spellLevel > 9) return false;
 
     int idx = spellLevel - 1;
@@ -135,5 +135,5 @@ bool CombatSystem::castSpell(int spellLevel, std::array<int, 9>& currentSlots) {
         currentSlots[idx]--;
         return true;
     }
-    return false; // Out of slots for this level
+    return false; 
 }

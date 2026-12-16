@@ -11,7 +11,7 @@
 #include <numeric>
 #include <sstream>
 
-// Rolls four 6-sided dice and sums the highest three (standard D&D ability score roll)
+// Rolls four 6-sided dice and sums the highest three (standard DnD ability score roll)
 int roll4d6DropLowest(std::mt19937& rng) {
     std::uniform_int_distribution<int> d6(1, 6);
     std::array<int, 4> rolls{};
@@ -195,7 +195,7 @@ std::array<std::string, 5> getClassAsciiArt(CharacterClass cClass) {
     }
 }
 
-// Displays an interactive console menu and validates user input to select a Character Class
+// An interactive console menu to select a Character Class
 CharacterClass chooseClass() {
     int choice = 0;
     while (true) {
@@ -215,7 +215,7 @@ CharacterClass chooseClass() {
     }
 }
 
-// Displays the 4 official PHB 2024 subclasses for the chosen class and returns the selected subclass name
+// Displays the 4 official PHB 2024 subclasses 
 std::string chooseSubclass(CharacterClass cClass) {
     std::vector<std::string> options;
     switch (cClass) {
@@ -249,7 +249,7 @@ std::string chooseSubclass(CharacterClass cClass) {
         std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
     }
 }
-    // Displays an interactive console menu to select a PHB 2024 CharacterBackground
+    // Displays an menu to select a PHB 2024 Background
 CharacterBackground chooseBackground() {
     int choice = 0;
     while (true) {
@@ -271,7 +271,7 @@ CharacterBackground chooseBackground() {
     }
 }
 
-    // Prompts Human characters to select a second Origin Feat (preventing duplicates of their Background feat)
+    // Prompts to select a second Origin Feat
 OriginFeat chooseExtraOriginFeat(OriginFeat alreadyChosen) {
     int choice = 0;
     while (true) {
@@ -385,7 +385,7 @@ ArmorType chooseArmor(bool& hasShield) {
         return scores;
     }
 
-// Calculates Armor Class (supporting Light, Medium, Heavy, Shield, plus Barbarian & Monk Unarmored Defense)
+// Calculates Armor Class 
 int calculateAC(const Character& c) {
     int dexMod = getModifier(c.scores.at(DEX));
     int conMod = getModifier(c.scores.at(CON));
@@ -519,7 +519,7 @@ void applyRaceFeatures(Character& c) {
     }
 }
 
-// Helper populating all PHB 2024 class features and ASI/Feat milestones for a single class up to `lvl`
+//Populating all PHB 2024 class features and Feats for a single class up to `lvl`
 void appendFeaturesForClass(
     std::vector<std::string>& outFeatures,
     CharacterClass cls,
@@ -696,7 +696,7 @@ void applyClassFeatures(Character& c) {
     }
     std::sort(c.features.begin(), c.features.end());
 }
-// Template helper to randomly pick count unique items from a copy of pool
+//Randomly pick items
 template <typename T>
 std::vector<T> pickRandomItems(std::vector<T> pool, size_t count, std::mt19937& rng) {
 
@@ -803,7 +803,7 @@ void applyProficiencies(Character& c, std::mt19937& rng) {
     std::sort(c.skillProfs.begin(), c.skillProfs.end());
     applyExpertise(c);
 }
-// Applies immediate combat & stat bonuses from Origin Feats (Alert, Magic Initiate, Tough)
+// Applies immediate combat & stat bonuses from Origin Feats
 void applyOriginFeatEffects(Character& c) {
     int totalLvl = c.level + (c.isMulticlass ? c.secondLevel : 0);
     int profBonus = CombatSystem::getProficiencyBonus(totalLvl);
@@ -868,7 +868,7 @@ void applyBackgroundAndFeats(Character& c) {
     }
 }
 
-// Populates cantrips and unlocked leveled spells matching the character's class and spell slots
+// Populates cantrips and unlocked leveled spells to the character's class and spell slots
 void refreshClassSpells(Character& c, std::mt19937& rng) {
     c.preparedSpells.clear();
 
@@ -1231,7 +1231,7 @@ Character createCharacter(const std::string& name, CharacterRace chosenRace, Cha
     c.armorClass = calculateAC(c);
     return c;
 }
-// Helper returning the fixed average HP gain per level for any class
+//Returning the average HP gain per level for any class
 int getClassAvgHpGain(CharacterClass cls) {
     switch (cls) {
     case CharacterClass::Barbarian: return 7;
@@ -1363,12 +1363,12 @@ void addOrLevelMulticlass(Character& c, std::mt19937& rng) {
         << getClassName(c.secondClass) << " " << c.secondLevel
         << " (+" << hpGain << " HP) ***\n";
 }
-// Formats and writes the complete character sheet to any output stream (std::cout or std::ofstream)
+// Formats and writes the complete character sheet 
 void writeSheet(std::ostream& out, const Character& c) {
     int totalLvl = c.level + (c.isMulticlass ? c.secondLevel : 0);
     int profBonus = CombatSystem::getProficiencyBonus(totalLvl);
     out << "========================================================\n";
-    out << "     D&D 5e (2024) CHARACTER SHEET      \n";
+    out << "     DnD 5e (2024) CHARACTER SHEET      \n";
     out << "========================================================\n";
     std::string classLine = "Level:      " + std::to_string(c.level) + " " + getClassName(c.charClass) + " (" + c.subclass + ")";
     if (c.isMulticlass) {
@@ -1475,11 +1475,11 @@ void writeSheet(std::ostream& out, const Character& c) {
     }
     out << "========================================================\n";
 }
-// Prints the formatted character sheet directly to the console window
+// Prints the character sheet to console window
 void printSheet(const Character& c) {
     writeSheet(std::cout, c);
 }
-// Exports the formatted character sheet to a "_Sheet.txt" file (and companion ".sav" file)
+// Exports the character sheet to a "_Sheet.txt" file 
 void saveSheetToFile(const Character& c) {
     std::string filename = c.name.empty() ? "CharacterSheet.txt" : (c.name + "_Sheet.txt");
     std::ofstream file(filename);
@@ -1492,7 +1492,7 @@ void saveSheetToFile(const Character& c) {
     }
     saveCharacterData(c);
 }
-// Saves raw character state in a clean key=value format to ".sav"
+// Saves character state ".sav"
 void saveCharacterData(const Character& c) {
     std::string filename = c.name.empty() ? "CharacterSheet.sav" : (c.name + ".sav");
     std::ofstream file(filename);
@@ -1540,7 +1540,7 @@ void saveCharacterData(const Character& c) {
     }
 }
 
-// Loads a saved ".sav" character file and rebuilds derived stats, spells, features, and combat actions
+// Loads a saved ".sav" character file 
 bool loadCharacterData(const std::string& filename, Character& c, std::mt19937& rng) {
     std::ifstream file(filename);
     if (!file.is_open()) return false;

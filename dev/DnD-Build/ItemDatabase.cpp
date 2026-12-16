@@ -3,7 +3,7 @@
 #include <limits>
 #include <algorithm>
 
-// Returns all 38 official D&D 2024 PHB Simple and Martial weapons with their Weapon Masteries
+// Returns all 38 official DnD 2024 PHB Simple and Martial weapons with their Weapon Masteries
 const std::vector<Weapon>& ItemDatabase::getAllWeapons() {
     static const std::vector<Weapon> weapons = {
         // --- Simple Melee Weapons (10) ---
@@ -55,7 +55,7 @@ const std::vector<Weapon>& ItemDatabase::getAllWeapons() {
     return weapons;
 }
 
-// Returns Rare, Very Rare, Legendary, and Artifact D&D 2024 DMG magic weapons
+// Returns Rare, Very Rare, Legendary, and Artifact DnD 2024 DMG magic weapons
 const std::vector<Weapon>& ItemDatabase::getMagicWeapons() {
     static const std::vector<Weapon> magicWeapons = {
         { "Weapon +1 (Longsword)",       true, false, false, false, "1d8+1",      "Slashing",         WeaponMastery::Sap },
@@ -74,44 +74,44 @@ const std::vector<Weapon>& ItemDatabase::getMagicWeapons() {
     return magicWeapons;
 }
 
-// Returns the complete D&D 2024 Adventuring Gear, Packs, Tools, Consumables, and Magic Items catalog
+// Returns the complete DnD 2024 Adventuring Gear, Packs, Tools, Consumables, and Magic Items catalog
 const std::vector<GearItem>& ItemDatabase::getAllGear() {
     static const std::vector<GearItem> gear = {
-        // --- Equipment Packs (All 7 2024 PHB Packs) ---
-        { "Burglar's Pack",    "Pack", "16 GP", "Backpack, Ball Bearings, Bell, Candles (5), Crowbar, Hooded Lantern, Oil (7), Rations (5), Rope, Tinderbox, Waterskin" },
-        { "Diplomat's Pack",   "Pack", "39 GP", "Chest, Fine Clothes, Ink, Ink Pen, Lamp, Map/Scroll Cases (2), Oil (4), Paper (5), Parchment (5), Perfume, Tinderbox" },
-        { "Dungeoneer's Pack", "Pack", "12 GP", "Backpack, Caltrops, Crowbar, Oil (2), Rations (10), Rope, Tinderbox, Torches (10), Waterskin" },
-        { "Entertainer's Pack","Pack", "40 GP", "Backpack, Bedroll, Bell, Bullseye Lantern, Costumes (3), Mirror, Oil (8), Rations (9), Tinderbox, Waterskin" },
-        { "Explorer's Pack",   "Pack", "10 GP", "Backpack, Bedroll, Oil (2), Rations (10), Rope, Tinderbox, Torches (10), Waterskin" },
-        { "Priest's Pack",     "Pack", "33 GP", "Backpack, Blanket, Holy Water, Lamp, Rations (7), Robe, Tinderbox" },
-        { "Scholar's Pack",    "Pack", "40 GP", "Backpack, Book, Ink, Ink Pen, Lamp, Oil (10), Parchment (10), Tinderbox" },
+// --- Equipment Packs (All 7 2024 PHB Packs) ---
+{ "Burglar's Pack",    "Pack", "16 GP", "Backpack, Ball Bearings, Bell, Candles (5), Crowbar, Hooded Lantern, Oil (7), Rations (5), Rope, Tinderbox, Waterskin" },
+{ "Diplomat's Pack",   "Pack", "39 GP", "Chest, Fine Clothes, Ink, Ink Pen, Lamp, Map/Scroll Cases (2), Oil (4), Paper (5), Parchment (5), Perfume, Tinderbox" },
+{ "Dungeoneer's Pack", "Pack", "12 GP", "Backpack, Caltrops, Crowbar, Oil (2), Rations (10), Rope, Tinderbox, Torches (10), Waterskin" },
+{ "Entertainer's Pack","Pack", "40 GP", "Backpack, Bedroll, Bell, Bullseye Lantern, Costumes (3), Mirror, Oil (8), Rations (9), Tinderbox, Waterskin" },
+{ "Explorer's Pack",   "Pack", "10 GP", "Backpack, Bedroll, Oil (2), Rations (10), Rope, Tinderbox, Torches (10), Waterskin" },
+{ "Priest's Pack",     "Pack", "33 GP", "Backpack, Blanket, Holy Water, Lamp, Rations (7), Robe, Tinderbox" },
+{ "Scholar's Pack",    "Pack", "40 GP", "Backpack, Book, Ink, Ink Pen, Lamp, Oil (10), Parchment (10), Tinderbox" },
 
-        // --- Tools, Kits & Instruments ---
-        { "Thieves' Tools",          "Tool", "25 GP", "Pick locks & disarm traps (DEX check)" },
-        { "Herbalism Kit",           "Tool", "5 GP",  "Identify plants & craft Potions of Healing / Antitoxin" },
-        { "Poisoner's Kit",          "Tool", "50 GP", "Craft & handle poisons safely" },
-        { "Disguise Kit",            "Tool", "25 GP", "Create visual disguises & prosthetics" },
-        { "Forgery Kit",             "Tool", "15 GP", "Duplicate handwriting, seals & official documents" },
-        { "Navigator's Tools",       "Tool", "25 GP", "Chart sea courses & avoid becoming lost" },
-        { "Smith's Tools",           "Tool", "20 GP", "Forge & repair metal weapons and armor" },
-        { "Alchemist's Supplies",    "Tool", "50 GP", "Craft Acid, Alchemist's Fire, Oil & potions" },
-        { "Tinker's Tools",          "Tool", "50 GP", "Repair mundane items & clockwork devices" },
-        { "Musical Instrument",      "Tool", "15 GP", "Lute, Flute, Lyre, Drum, or Horn (Bardic spellcasting focus)" },
+// --- Tools, Kits & Instruments ---
+{ "Thieves' Tools",          "Tool", "25 GP", "Pick locks & disarm traps (DEX check)" },
+{ "Herbalism Kit",           "Tool", "5 GP",  "Identify plants & craft Potions of Healing / Antitoxin" },
+{ "Poisoner's Kit",          "Tool", "50 GP", "Craft & handle poisons safely" },
+{ "Disguise Kit",            "Tool", "25 GP", "Create visual disguises & prosthetics" },
+{ "Forgery Kit",             "Tool", "15 GP", "Duplicate handwriting, seals & official documents" },
+{ "Navigator's Tools",       "Tool", "25 GP", "Chart sea courses & avoid becoming lost" },
+{ "Smith's Tools",           "Tool", "20 GP", "Forge & repair metal weapons and armor" },
+{ "Alchemist's Supplies",    "Tool", "50 GP", "Craft Acid, Alchemist's Fire, Oil & potions" },
+{ "Tinker's Tools",          "Tool", "50 GP", "Repair mundane items & clockwork devices" },
+{ "Musical Instrument",      "Tool", "15 GP", "Lute, Flute, Lyre, Drum, or Horn (Bardic spellcasting focus)" },
 
-        // --- Adventuring Gear, Foci & Ammunition ---
-        { "Arcane Focus",            "Gear", "10 GP",  "Crystal, Orb, Rod, Staff, or Wand for Wizard/Sorcerer/Warlock spells" },
-        { "Druidic Focus",           "Gear", "5 GP",   "Sprig of Mistletoe, Totem, Wooden Staff, or Yew Wand" },
-        { "Holy Symbol",             "Gear", "5 GP",   "Amulet, Emblem, or Reliquary for Cleric/Paladin spells" },
-        { "Component Pouch",         "Gear", "25 GP",  "Belt pouch holding all costless material spell components" },
-        { "Spellbook",               "Gear", "50 GP",  "Leather-bound tome with 100 vellum pages for Wizard spells" },
-        { "Arrows (20)",             "Gear", "1 GP",   "Standard bow ammunition in a quiver" },
-        { "Crossbow Bolts (20)",     "Gear", "1 GP",   "Standard crossbow ammunition in a case" },
-        { "Firearm Bullets (10)",    "Gear", "3 GP",   "Lead bullets & powder horns for Pistol or Musket" },
-        { "Backpack",                "Gear", "2 GP",   "Holds up to 30 lbs / 1 cubic foot of gear" },
-        { "Bedroll & Blanket",       "Gear", "15 SP",  "Standard camping gear for Long Rests" },
-        { "Climber's Kit",           "Gear", "25 GP",  "Pitons, boot tips, gloves & harness for anchoring climbs" },
-        { "Crowbar",                 "Gear", "2 GP",   "Grants Advantage on Strength checks where leverage applies" },
-        { "Grappling Hook & Rope",   "Gear", "3 GP",   "Iron hook + 50 ft Hempen Rope" },
+// --- Adventuring Gear, Foci & Ammunition ---
+{ "Arcane Focus",            "Gear", "10 GP",  "Crystal, Orb, Rod, Staff, or Wand for Wizard/Sorcerer/Warlock spells" },
+{ "Druidic Focus",           "Gear", "5 GP",   "Sprig of Mistletoe, Totem, Wooden Staff, or Yew Wand" },
+{ "Holy Symbol",             "Gear", "5 GP",   "Amulet, Emblem, or Reliquary for Cleric/Paladin spells" },
+{ "Component Pouch",         "Gear", "25 GP",  "Belt pouch holding all costless material spell components" },
+{ "Spellbook",               "Gear", "50 GP",  "Leather-bound tome with 100 vellum pages for Wizard spells" },
+{ "Arrows (20)",             "Gear", "1 GP",   "Standard bow ammunition in a quiver" },
+{ "Crossbow Bolts (20)",     "Gear", "1 GP",   "Standard crossbow ammunition in a case" },
+{ "Firearm Bullets (10)",    "Gear", "3 GP",   "Lead bullets & powder horns for Pistol or Musket" },
+{ "Backpack",                "Gear", "2 GP",   "Holds up to 30 lbs / 1 cubic foot of gear" },
+{ "Bedroll & Blanket",       "Gear", "15 SP",  "Standard camping gear for Long Rests" },
+{ "Climber's Kit",           "Gear", "25 GP",  "Pitons, boot tips, gloves & harness for anchoring climbs" },
+{ "Crowbar",                 "Gear", "2 GP",   "Grants Advantage on Strength checks where leverage applies" },
+{ "Grappling Hook & Rope",   "Gear", "3 GP",   "Iron hook + 50 ft Hempen Rope" },
 { "Lantern, Hooded",         "Gear", "5 GP",   "30 ft Bright Light + 30 ft Dim Light for 6 hours per oil flask" },
 { "Manacles",                "Gear", "2 GP",   "Restrains Small or Medium creatures (DC 20 Escape / DC 15 Lock)" },
 { "Rations (1 day)",         "Gear", "5 SP",   "Dried travel food for one day" },
@@ -181,9 +181,9 @@ void ItemDatabase::openEquipmentMenu(Character& c) {
 
     while (true) {
         std::cout << "\n========================================================\n";
-        std::cout << "         D&D 2024 EQUIPMENT & MANUAL ITEM CREATOR       \n";
+        std::cout << "         DnD 2024 EQUIPMENT & MANUAL ITEM CREATOR       \n";
         std::cout << "========================================================\n";
-        std::cout << " 1. Browse & Equip D&D 2024 Weapons (All 38 Simple & Martial)\n";
+        std::cout << " 1. Browse & Equip DnD 2024 Weapons (All 38 Simple & Martial)\n";
         std::cout << " 2. Browse & Equip High-Tier Magic Weapons (Rare to Artifact)\n";
         std::cout << " 3. Browse Equipment Packs (Burglar, Explorer, Priest, etc.)\n";
         std::cout << " 4. Browse Tools, Kits & Musical Instruments\n";
@@ -218,10 +218,10 @@ void ItemDatabase::openEquipmentMenu(Character& c) {
         }
     }
 
-    // Apply automatic magic item stat overrides, HP, and AC modifiers
+    // Apply automatic magic item stat, HP, and AC modifiers
     applyMagicItemEffects(c);
 
-    // Refresh combat actions so newly equipped weapons and magic stat boosts reflect in attack/damage
+    // Refresh combat actions 
     c.actions = CombatSystem::buildActionList(
         c.level,
         c.scores,
@@ -233,7 +233,7 @@ void ItemDatabase::openEquipmentMenu(Character& c) {
     );
 }
 
-// Scans c.inventory for magic items and automatically applies stat overrides, AC, save, and HP bonuses
+// Scans inventory for magic items and automatically applies stat, AC, save, and HP bonuses
 void ItemDatabase::applyMagicItemEffects(Character& c) {
     auto hasItem = [&](const std::string& itemName) -> bool {
         for (const auto& entry : c.inventory) {
@@ -242,7 +242,7 @@ void ItemDatabase::applyMagicItemEffects(Character& c) {
             }
         }
         return false;
-        }; // <-- Make sure hasItem closes here!
+        }; 
 
     int oldConMod = getModifier(c.scores[CON]);
 
@@ -298,7 +298,7 @@ void ItemDatabase::applyMagicItemEffects(Character& c) {
 // Displays all 38 2024 PHB weapons and equips the selected weapon onto the character
 void ItemDatabase::addCatalogWeapon(Character& c) {
     const auto& weapons = getAllWeapons();
-    std::cout << "\n--- D&D 2024 Weapons ---\n";
+    std::cout << "\n--- DnD 2024 Weapons ---\n";
     for (size_t i = 0; i < weapons.size(); ++i) {
         std::cout << " " << (i + 1) << ". " << weapons[i].name
             << " [" << (weapons[i].isMartial ? "Martial" : "Simple")
@@ -325,7 +325,7 @@ void ItemDatabase::addCatalogWeapon(Character& c) {
 // Displays high-tier magic weapons (Rare through Artifact) and equips the selected weapon
 void ItemDatabase::addMagicWeapon(Character& c) {
     const auto& magicWeapons = getMagicWeapons();
-    std::cout << "\n--- D&D 2024 High-Tier Magic Weapons ---\n";
+    std::cout << "\n--- DnD 2024 High-Tier Magic Weapons ---\n";
     for (size_t i = 0; i < magicWeapons.size(); ++i) {
         std::cout << " " << (i + 1) << ". " << magicWeapons[i].name
             << " (" << magicWeapons[i].damageDice << " " << magicWeapons[i].damageType << ")\n";
@@ -354,7 +354,7 @@ void ItemDatabase::addCatalogGearByCategory(Character& c, const std::string& cat
             filtered.push_back(item);
         }
     }
-    std::cout << "\n--- D&D 2024 " << categoryFilter << "s ---\n";
+    std::cout << "\n--- DnD 2024 " << categoryFilter << "s ---\n";
     for (size_t i = 0; i < filtered.size(); ++i) {
         std::cout << " " << (i + 1) << ". " << filtered[i].name
             << " (" << filtered[i].cost << ") - " << filtered[i].notes << "\n";

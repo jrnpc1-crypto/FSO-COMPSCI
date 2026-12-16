@@ -16,18 +16,18 @@ struct Weapon {
     bool isRanged = false;
     bool isFinesse = false;
     bool isLight = false;
-    std::string damageDice; // e.g., "1d8"
-    std::string damageType; // e.g., "Slashing"
+    std::string damageDice; 
+    std::string damageType; 
     WeaponMastery mastery = WeaponMastery::None;
 };
 
 struct Spell {
     std::string name;
-    int level = 0; // 0 = Cantrip
+    int level = 0; 
     ActionEconomy economy = ActionEconomy::Action;
     bool isAttackRoll = false;
-    SpellAbility saveAbility = SpellAbility::NONE; // Keep ONLY this one!
-    std::string damageDice; // e.g., "1d10"
+    SpellAbility saveAbility = SpellAbility::NONE; 
+    std::string damageDice; 
     std::string damageType;
     bool concentration = false;
 };
@@ -35,9 +35,9 @@ struct Spell {
 struct CombatAction {
     std::string name;
     ActionEconomy economy;
-    std::string hitOrSaveText; // e.g., "+5 to hit" or "DC 13 DEX Save"
-    std::string damageText;    // e.g., "1d8 + 3 Slashing"
-    std::string notes;         // Mastery effect or spell slot cost
+    std::string hitOrSaveText; 
+    std::string damageText;    
+    std::string notes; 
 };
 
 class CombatSystem {
@@ -58,6 +58,6 @@ public:
         const std::vector<Spell>& preparedSpells
     );
 
-    // Spends a spell slot (indices 0..8 correspond to spell levels 1..9)
+    // Spends a spell slot
     static bool castSpell(int spellLevel, std::array<int, 9>& currentSlots);
 };

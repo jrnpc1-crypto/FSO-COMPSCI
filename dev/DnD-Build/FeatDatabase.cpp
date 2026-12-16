@@ -110,7 +110,7 @@ void FeatDatabase::openFeatMenu(Character& c) {
     int choice = 0;
     while (true) {
         std::cout << "\n========================================================\n";
-        std::cout << "          D&D 2024 FEATS & EPIC BOONS SELECTOR          \n";
+        std::cout << "          DnD 2024 FEATS & EPIC BOONS SELECTOR          \n";
         std::cout << "========================================================\n";
         std::cout << " 1. Browse Origin Feats (10 Feats - Level 1+)\n";
         std::cout << " 2. Browse Fighting Style Feats (10 Feats)\n";
@@ -143,7 +143,7 @@ void FeatDatabase::openFeatMenu(Character& c) {
     c.armorClass = calculateAC(c);
 }
 
-// Displays a feat list, adds the chosen feat to c.features, and applies +1 ASI / special effects
+// Displays a feat list, adds the feat
 void FeatDatabase::browseAndPickFeat(Character& c, const std::vector<FeatEntry>& pool, const std::string& title) {
     std::cout << "\n--- " << title << " ---\n";
     for (size_t i = 0; i < pool.size(); ++i) {
