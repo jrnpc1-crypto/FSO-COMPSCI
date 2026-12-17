@@ -151,6 +151,7 @@
     <ClInclude Include="Action.h" />
     <ClInclude Include="Class.h" />
     <ClInclude Include="FeatDatabase.h" />
+    <ClInclude Include="InputHelper.h" />
     <ClInclude Include="ItemDatabase.h" />
     <ClInclude Include="Race.h" />
     <ClInclude Include="SpellDatabase.h" />

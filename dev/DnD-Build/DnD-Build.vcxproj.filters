@@ -59,5 +59,8 @@
     <ClInclude Include="SpellDatabase.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="InputHelper.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>

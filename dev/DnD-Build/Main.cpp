@@ -1,64 +1,65 @@
 #include "Class.h"
 #include "FeatDatabase.h"
+#include "InputHelper.h"
 #include "ItemDatabase.h"
 #include "Race.h"
 #include "SpellDatabase.h"
 #include <iostream>
-#include <limits>
 #include <random>
 #include <string>
 
-// Editor for loaded ".sav" characters
+// Interactive multi-step editor loop for loaded ".sav" characters
 void runCharacterEditorLoop(Character& hero, std::mt19937& rng) {
-    int updateChoice = 0;
-    SpellDatabase::openInvocationMenu(hero);
-
     while (true) {
         std::cout << "\n========================================================\n";
-        std::cout << "     CHARACTER EDITOR: " << hero.name << " (Level " << hero.level << " " << getClassName(hero.charClass) << ")\n";
-        std::cout << "========================================================\n";
-        std::cout << " 1. Level Up (+1 Level)\n";
-        std::cout << " 2. Edit Hit Points (HP)\n";
-        std::cout << " 3. Change Armor / Shield\n";
-        std::cout << " 4. Add Items / Weapons (2024 Catalog & Custom)\n";
-        std::cout << " 5. Remove an Item from Inventory\n";
-        std::cout << " 6. Add Feats / Epic Boons\n";
-        std::cout << " 7. Edit Spellbook / Add Custom Spells\n";
-        std::cout << " 8. Remove a Prepared Spell\n";
-        std::cout << " 9. Preview Updated Character Sheet\n";
-        std::cout << "10. Finish Editing & Proceed to Save\n";
-        std::cout << "Enter choice (1-10): ";
-
-        if (!(std::cin >> updateChoice) || updateChoice < 1 || updateChoice > 10) {
-            std::cout << "Invalid selection. Please enter a number from 1 to 10.\n";
-            std::cin.clear();
-            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-            continue;
+        std::cout << "     CHARACTER EDITOR: " << hero.name << " (Level " << hero.level << " " << getClassName(hero.charClass);
+        if (hero.isMulticlass) {
+            std::cout << " / Level " << hero.secondLevel << " " << getClassName(hero.secondClass);
         }
-        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        std::cout << ")\n";
+        std::cout << "========================================================\n";
+        std::cout << "  1. Level Up Primary Class (+1 " << getClassName(hero.charClass) << ")\n";
+        std::cout << "  2. Add / Level Up Multiclass (+1 Secondary Class)\n";
+        std::cout << "  3. Edit Hit Points (HP)\n";
+        std::cout << "  4. Change Armor / Shield\n";
+        std::cout << "  5. Add Items / Weapons (2024 Catalog & Custom)\n";
+        std::cout << "  6. Remove an Item from Inventory\n";
+        std::cout << "  7. Add Feats / Epic Boons\n";
+        std::cout << "  8. Edit Spellbook / Add Custom Spells\n";
+        std::cout << "  9. Remove a Prepared Spell\n";
+        if (hero.charClass == CharacterClass::Warlock || (hero.isMulticlass && hero.secondClass == CharacterClass::Warlock)) {
+            std::cout << " 10. Manage Warlock Eldritch Invocations\n";
+            std::cout << " 11. Preview Updated Character Sheet\n";
+            std::cout << " 12. Finish Editing & Proceed to Save\n";
+        }
+        else {
+            std::cout << " 10. Preview Updated Character Sheet\n";
+            std::cout << " 11. Finish Editing & Proceed to Save\n";
+        }
 
-        if (updateChoice == 10) break;
+        bool isWarlock = (hero.charClass == CharacterClass::Warlock || (hero.isMulticlass && hero.secondClass == CharacterClass::Warlock));
+        int maxOption = isWarlock ? 12 : 11;
+        int updateChoice = InputHelper::getValidatedInt("Enter choice (1-" + std::to_string(maxOption) + "): ", 1, maxOption);
+
+        if (updateChoice == maxOption) break;
 
         if (updateChoice == 1) {
-            // Level up by 1 and re-apply any magic item AC/stat effects
+            // Level up primary class by 1 and re-apply magic item effects
             levelUp(hero, rng);
             ItemDatabase::applyMagicItemEffects(hero);
         }
         else if (updateChoice == 2) {
-            // Manually set new HP (for healing, damage, or manual adjustments)
-            int newHp = hero.hp;
-            std::cout << "Current HP: " << hero.hp << " | Enter new HP: ";
-            if (std::cin >> newHp && newHp >= 0) {
-                hero.hp = newHp;
-                std::cout << "Updated HP to " << hero.hp << ".\n";
-            }
-            else {
-                std::cout << "Invalid HP value.\n";
-                std::cin.clear();
-            }
-            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+            // Add or advance secondary class by 1 and re-apply magic item effects
+            addOrLevelMulticlass(hero, rng);
+            ItemDatabase::applyMagicItemEffects(hero);
         }
         else if (updateChoice == 3) {
+            // Manually set new HP (validated 0 to 9999)
+            std::cout << "Current HP: " << hero.hp << "\n";
+            hero.hp = InputHelper::getValidatedInt("Enter new HP (0-9999): ", 0, 9999);
+            std::cout << "Updated HP to " << hero.hp << ".\n";
+        }
+        else if (updateChoice == 4) {
             // Re-select armor & shield and recalculate AC with magic items
             bool shield = false;
             hero.armor = chooseArmor(shield);
@@ -66,12 +67,12 @@ void runCharacterEditorLoop(Character& hero, std::mt19937& rng) {
             ItemDatabase::applyMagicItemEffects(hero);
             std::cout << "Updated Armor Class to " << hero.armorClass << ".\n";
         }
-        else if (updateChoice == 4) {
-            //Full 2024 weapon/gear/magic item catalog & custom creator
+        else if (updateChoice == 5) {
+            // Open full 2024 weapon/gear/magic item catalog & custom creator
             ItemDatabase::openEquipmentMenu(hero);
         }
-        else if (updateChoice == 5) {
-            //Removes an item from hero.inventory 
+        else if (updateChoice == 6) {
+            // Remove an item by number from hero.inventory (and unequip if it was a weapon)
             if (hero.inventory.empty()) {
                 std::cout << "Inventory is currently empty.\n";
                 continue;
@@ -80,43 +81,41 @@ void runCharacterEditorLoop(Character& hero, std::mt19937& rng) {
             for (size_t i = 0; i < hero.inventory.size(); ++i) {
                 std::cout << " " << (i + 1) << ". " << hero.inventory[i] << "\n";
             }
-            std::cout << "Enter item number (1-" << hero.inventory.size() << ", or 0 to cancel): ";
+            int idx = InputHelper::getValidatedInt(
+                "Enter item number (1-" + std::to_string(hero.inventory.size()) + ", or 0 to cancel): ",
+                0, static_cast<int>(hero.inventory.size())
+            );
+            if (idx == 0) continue;
 
-            size_t idx = 0;
-            if (std::cin >> idx && idx >= 1 && idx <= hero.inventory.size()) {
-                std::string removed = hero.inventory[idx - 1];
-                hero.inventory.erase(hero.inventory.begin() + (idx - 1));
+            std::string removed = hero.inventory[idx - 1];
+            hero.inventory.erase(hero.inventory.begin() + (idx - 1));
 
-                for (size_t w = 0; w < hero.equippedWeapons.size(); ++w) {
-                    if (removed.find(hero.equippedWeapons[w].name) == 0) {
-                        hero.equippedWeapons.erase(hero.equippedWeapons.begin() + w);
-                        break;
-                    }
+            for (size_t w = 0; w < hero.equippedWeapons.size(); ++w) {
+                if (removed.find(hero.equippedWeapons[w].name) == 0) {
+                    hero.equippedWeapons.erase(hero.equippedWeapons.begin() + w);
+                    break;
                 }
+            }
 
-                ItemDatabase::applyMagicItemEffects(hero);
-                hero.actions = CombatSystem::buildActionList(
-                    hero.level, hero.scores, hero.spellcastingAbility,
-                    hero.equippedWeapons, hero.proficientWeapons, hero.masteredWeapons, hero.preparedSpells
-                );
-                std::cout << "Removed: " << removed << "\n";
-            }
-            else {
-                std::cin.clear();
-            }
-            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+            ItemDatabase::applyMagicItemEffects(hero);
+            hero.actions = CombatSystem::buildActionList(
+                hero.level + (hero.isMulticlass ? hero.secondLevel : 0),
+                hero.scores, hero.spellcastingAbility,
+                hero.equippedWeapons, hero.proficientWeapons, hero.masteredWeapons, hero.preparedSpells
+            );
+            std::cout << "Removed: " << removed << "\n";
         }
-        else if (updateChoice == 6) {
-            //2024 Feats & Epic Boons menu
+        else if (updateChoice == 7) {
+            // Open 2024 Feats & Epic Boons menu
             FeatDatabase::openFeatMenu(hero);
             ItemDatabase::applyMagicItemEffects(hero);
         }
-        else if (updateChoice == 7) {
-            //2024 Spellbook & custom spell menu
+        else if (updateChoice == 8) {
+            // Open 2024 Spellbook & custom spell menu
             SpellDatabase::openSpellbookMenu(hero);
         }
-        else if (updateChoice == 8) {
-            //Remove a prepared spell 
+        else if (updateChoice == 9) {
+            // Remove a prepared spell by number from hero.preparedSpells
             if (hero.preparedSpells.empty()) {
                 std::cout << "Spellbook is currently empty.\n";
                 continue;
@@ -126,25 +125,27 @@ void runCharacterEditorLoop(Character& hero, std::mt19937& rng) {
                 std::cout << " " << (i + 1) << ". " << hero.preparedSpells[i].name
                     << " (Level " << hero.preparedSpells[i].level << ")\n";
             }
-            std::cout << "Enter spell number (1-" << hero.preparedSpells.size() << ", or 0 to cancel): ";
+            int idx = InputHelper::getValidatedInt(
+                "Enter spell number (1-" + std::to_string(hero.preparedSpells.size()) + ", or 0 to cancel): ",
+                0, static_cast<int>(hero.preparedSpells.size())
+            );
+            if (idx == 0) continue;
 
-            size_t idx = 0;
-            if (std::cin >> idx && idx >= 1 && idx <= hero.preparedSpells.size()) {
-                std::string removedSpell = hero.preparedSpells[idx - 1].name;
-                hero.preparedSpells.erase(hero.preparedSpells.begin() + (idx - 1));
-                hero.actions = CombatSystem::buildActionList(
-                    hero.level, hero.scores, hero.spellcastingAbility,
-                    hero.equippedWeapons, hero.proficientWeapons, hero.masteredWeapons, hero.preparedSpells
-                );
-                std::cout << "Removed spell: " << removedSpell << "\n";
-            }
-            else {
-                std::cin.clear();
-            }
-            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+            std::string removedSpell = hero.preparedSpells[idx - 1].name;
+            hero.preparedSpells.erase(hero.preparedSpells.begin() + (idx - 1));
+            hero.actions = CombatSystem::buildActionList(
+                hero.level + (hero.isMulticlass ? hero.secondLevel : 0),
+                hero.scores, hero.spellcastingAbility,
+                hero.equippedWeapons, hero.proficientWeapons, hero.masteredWeapons, hero.preparedSpells
+            );
+            std::cout << "Removed spell: " << removedSpell << "\n";
         }
-        else if (updateChoice == 9) {
-            //Preview the sheet mid-session without exiting the editor
+        else if (isWarlock && updateChoice == 10) {
+            // Open Warlock Eldritch Invocations selector
+            SpellDatabase::openInvocationMenu(hero);
+        }
+        else {
+            // Preview the sheet mid-session without exiting the editor
             printSheet(hero);
         }
     }
@@ -154,33 +155,26 @@ int main() {
     std::random_device rd;
     std::mt19937 rng(rd());
 
-    int startChoice = 1;
-    std::cout << "1. Create New Character\n2. Load Saved Character (.sav)\nEnter choice (1-2): ";
-    std::cin >> startChoice;
-    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+    std::cout << "1. Create New Character\n2. Load Saved Character (.sav)\n";
+    int startChoice = InputHelper::getValidatedInt("Enter choice (1-2): ", 1, 2);
 
     Character hero;
 
     if (startChoice == 2) {
-        std::string loadName;
-        std::cout << "Enter saved character name (without .sav): ";
-        std::getline(std::cin, loadName);
+        std::string loadName = InputHelper::getValidatedString("Enter saved character name (without .sav): ");
 
         if (!loadCharacterData(loadName + ".sav", hero, rng)) {
             std::cout << "Could not find " << loadName << ".sav!\n";
             return 1;
         }
 
-        //Show loaded sheet, then enter the multi-step interactive editor loop
         printSheet(hero);
         runCharacterEditorLoop(hero, rng);
         printSheet(hero);
     }
     else {
-        //Creates a new character
-        std::string name;
-        std::cout << "Enter character name: ";
-        std::getline(std::cin, name);
+        // Create a brand-new character with validated non-empty name
+        std::string name = InputHelper::getValidatedString("Enter character name: ");
 
         CharacterRace selectedRace = chooseRace();
         CharacterClass selectedClass = chooseClass();
@@ -198,14 +192,10 @@ int main() {
         printSheet(hero);
     }
 
-    // Export both the .txt and the .sav file
-    char saveChoice = 'y';
-    std::cout << "\nSave character sheet to a printable .txt file (and .sav)? (y/n): ";
-    std::cin >> saveChoice;
-    if (saveChoice == 'y' || saveChoice == 'Y') {
+    // Export both the printable .txt sheet and the updated .sav file using strict Yes/No validation
+    if (InputHelper::getValidatedYesNo("\nSave character sheet to a printable .txt file (and .sav)? (y/n): ")) {
         saveSheetToFile(hero);
     }
 
     return 0;
 }
-
