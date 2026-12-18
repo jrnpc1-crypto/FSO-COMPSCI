@@ -6,10 +6,12 @@
 #include <algorithm>
 #include <cmath>
 #include <fstream>
+#include <functional>
 #include <iostream>
 #include <limits>
 #include <numeric>
 #include <sstream>
+#include <iomanip>
 
 // Rolls four 6-sided dice and sums the highest three (standard DnD ability score roll)
 int roll4d6DropLowest(std::mt19937& rng) {
@@ -1231,7 +1233,7 @@ Character createCharacter(const std::string& name, CharacterRace chosenRace, Cha
     c.armorClass = calculateAC(c);
     return c;
 }
-// Creates a complete character using only a chosen Class and randomizing everything else
+// Creates a complete character using only a chosen Class and randomizing everything else with optimized stats
 Character createQuickRandomCharacter(CharacterClass chosenClass, std::mt19937& rng) {
     // 1. Pick a random fantasy name
     const std::vector<std::string> randomNames = {
@@ -1242,18 +1244,33 @@ Character createQuickRandomCharacter(CharacterClass chosenClass, std::mt19937& r
     std::uniform_int_distribution<size_t> nameDist(0, randomNames.size() - 1);
     std::string randName = randomNames[nameDist(rng)];
 
-    // 2. Randomize Race (1..9), Background (1..6), Level (1..20), and Shield (50% chance)
+    // 2. Randomize Race (1..9), Level (1..20), and Shield coin flip
     std::uniform_int_distribution<int> raceDist(1, 9);
-    std::uniform_int_distribution<int> bgDist(1, 6);
     std::uniform_int_distribution<int> lvlDist(1, 20);
     std::uniform_int_distribution<int> coinFlip(0, 1);
 
     CharacterRace randRace = static_cast<CharacterRace>(raceDist(rng));
-    CharacterBackground randBg = static_cast<CharacterBackground>(bgDist(rng));
     int randLevel = lvlDist(rng);
     bool randShield = (coinFlip(rng) == 1);
 
-    // 3. Pick one of the 4 official 2024 subclasses for the chosen class
+    // 3. Pick a synergistic 2024 Background matching the class's primary stat
+    CharacterBackground randBg = CharacterBackground::Soldier;
+    switch (chosenClass) {
+    case CharacterClass::Barbarian:
+    case CharacterClass::Fighter:
+    case CharacterClass::Paladin:   randBg = (coinFlip(rng) == 0) ? CharacterBackground::Soldier : CharacterBackground::Guard; break;
+    case CharacterClass::Monk:
+    case CharacterClass::Ranger:
+    case CharacterClass::Rogue:     randBg = (coinFlip(rng) == 0) ? CharacterBackground::Criminal : CharacterBackground::Guide; break;
+    case CharacterClass::Cleric:
+    case CharacterClass::Druid:     randBg = (coinFlip(rng) == 0) ? CharacterBackground::Acolyte : CharacterBackground::Guide; break;
+    case CharacterClass::Wizard:    randBg = CharacterBackground::Sage; break;
+    case CharacterClass::Bard:
+    case CharacterClass::Sorcerer:
+    case CharacterClass::Warlock:   randBg = (coinFlip(rng) == 0) ? CharacterBackground::Acolyte : CharacterBackground::Criminal; break;
+    }
+
+    // 4. Pick one of the 4 official 2024 subclasses for the chosen class
     std::vector<std::string> subclasses;
     switch (chosenClass) {
     case CharacterClass::Barbarian: subclasses = { "Path of the Berserker", "Path of the Wild Heart", "Path of the World Tree", "Path of the Zealot" }; break;
@@ -1272,7 +1289,7 @@ Character createQuickRandomCharacter(CharacterClass chosenClass, std::mt19937& r
     std::uniform_int_distribution<size_t> subDist(0, subclasses.size() - 1);
     std::string randSubclass = subclasses[subDist(rng)];
 
-    // 4. Pick class-appropriate random Armor (unarmored for Barbarian/Monk/Sorcerer/Wizard, armored for others)
+    // 5. Pick class-appropriate random Armor
     ArmorType randArmor = ArmorType::Unarmored;
     if (chosenClass == CharacterClass::Barbarian || chosenClass == CharacterClass::Monk) {
         randArmor = ArmorType::Unarmored;
@@ -1283,20 +1300,20 @@ Character createQuickRandomCharacter(CharacterClass chosenClass, std::mt19937& r
         randShield = false;
     }
     else if (chosenClass == CharacterClass::Fighter || chosenClass == CharacterClass::Paladin) {
-        std::uniform_int_distribution<int> heavyDist(9, 12); // Ring Mail to Plate
+        std::uniform_int_distribution<int> heavyDist(9, 12); 
         randArmor = static_cast<ArmorType>(heavyDist(rng));
     }
     else if (chosenClass == CharacterClass::Cleric || chosenClass == CharacterClass::Druid || chosenClass == CharacterClass::Ranger) {
-        std::uniform_int_distribution<int> medDist(4, 8); // Hide to Half Plate
+        std::uniform_int_distribution<int> medDist(4, 8); 
         randArmor = static_cast<ArmorType>(medDist(rng));
     }
     else {
-        std::uniform_int_distribution<int> lightDist(2, 3); // Leather or Studded Leather
+        std::uniform_int_distribution<int> lightDist(2, 3); 
         randArmor = static_cast<ArmorType>(lightDist(rng));
         randShield = false;
     }
 
-    // 5. Assemble the Character struct without interactive sub-menus
+    // 6. Initialize Character struct
     Character c;
     c.name = randName;
     c.race = randRace;
@@ -1307,15 +1324,38 @@ Character createQuickRandomCharacter(CharacterClass chosenClass, std::mt19937& r
     c.armor = randArmor;
     c.hasShield = randShield;
 
-    // Roll 4d6 drop lowest for all 6 ability scores
+    // 7. Roll 6 ability scores (4d6 drop lowest) and sort from highest to lowest
+    std::array<int, ABILITY_COUNT> rolled{};
     for (int i = 0; i < ABILITY_COUNT; ++i) {
-        c.scores[i] = roll4d6DropLowest(rng);
+        rolled[i] = roll4d6DropLowest(rng);
+    }
+    std::sort(rolled.begin(), rolled.end(), std::greater<int>());
+
+    // 8. Define 2024 PHB stat priority order (highest -> lowest) for each class
+    std::array<int, ABILITY_COUNT> priority = { STR, DEX, CON, INT, WIS, CHA };
+    switch (chosenClass) {
+    case CharacterClass::Barbarian: priority = { STR, CON, DEX, WIS, CHA, INT }; break;
+    case CharacterClass::Bard:      priority = { CHA, DEX, CON, WIS, INT, STR }; break;
+    case CharacterClass::Cleric:    priority = { WIS, CON, STR, DEX, CHA, INT }; break;
+    case CharacterClass::Druid:     priority = { WIS, CON, DEX, INT, CHA, STR }; break;
+    case CharacterClass::Fighter:   priority = { STR, CON, DEX, WIS, CHA, INT }; break;
+    case CharacterClass::Monk:      priority = { DEX, WIS, CON, STR, INT, CHA }; break;
+    case CharacterClass::Paladin:   priority = { STR, CHA, CON, WIS, DEX, INT }; break;
+    case CharacterClass::Ranger:    priority = { DEX, WIS, CON, INT, STR, CHA }; break;
+    case CharacterClass::Rogue:     priority = { DEX, CON, INT, WIS, CHA, STR }; break;
+    case CharacterClass::Sorcerer:  priority = { CHA, CON, DEX, WIS, INT, STR }; break;
+    case CharacterClass::Warlock:   priority = { CHA, CON, DEX, WIS, INT, STR }; break;
+    case CharacterClass::Wizard:    priority = { INT, CON, DEX, WIS, CHA, STR }; break;
     }
 
-    // Apply racial boosts, background boosts/feats (skipping Human interactive prompt), and class details
+    // 9. Assign highest rolled scores to highest priority stats
+    for (int i = 0; i < ABILITY_COUNT; ++i) {
+        c.scores[priority[i]] = rolled[i];
+    }
+
+    // 10. Apply racial boosts, background boosts/feats (skipping interactive prompt), and class details
     applyRaceBonuses(c.race, c.scores);
 
-    // Apply background boosts directly without triggering Human interactive prompt
     OriginFeat bgFeat = OriginFeat::Tough;
     switch (c.background) {
     case CharacterBackground::Acolyte:  c.scores[WIS] = std::min(20, c.scores[WIS] + 2); c.scores[INT] = std::min(20, c.scores[INT] + 1); bgFeat = OriginFeat::MagicInitiate; break;
@@ -1471,47 +1511,108 @@ void addOrLevelMulticlass(Character& c, std::mt19937& rng) {
         << getClassName(c.secondClass) << " " << c.secondLevel
         << " (+" << hpGain << " HP) ***\n";
 }
-// Formats and writes the complete character sheet 
+// Formats and writes a boxed, two-column D&D 2024 character sheet to any output stream
 void writeSheet(std::ostream& out, const Character& c) {
     int totalLvl = c.level + (c.isMulticlass ? c.secondLevel : 0);
     int profBonus = CombatSystem::getProficiencyBonus(totalLvl);
-    out << "========================================================\n";
-    out << "     DnD 5e (2024) CHARACTER SHEET      \n";
-    out << "========================================================\n";
-    std::string classLine = "Level:      " + std::to_string(c.level) + " " + getClassName(c.charClass) + " (" + c.subclass + ")";
+    const std::string border = "+==============================================================================+\n";
+    const std::string div = "+------------------------------------------------------------------------------+\n";
+
+    // Helper lambda to format signed modifiers (e.g., "+3", "-1", "+0")
+    auto fmtMod = [](int m) -> std::string {
+        return (m >= 0 ? "+" : "") + std::to_string(m);
+        };
+
+    // Helper lambda that word-wraps long lines cleanly inside the 76-character inner box width
+    auto printBoxLine = [&](const std::string& text, const std::string& wrapIndent = "     ") {
+        const size_t maxWidth = 76;
+        if (text.size() <= maxWidth) {
+            out << "| " << std::left << std::setw(maxWidth) << text << " |\n";
+            return;
+        }
+
+        size_t pos = 0;
+        bool firstLine = true;
+        while (pos < text.size()) {
+            std::string prefix = firstLine ? "" : wrapIndent;
+            size_t avail = (maxWidth > prefix.size()) ? (maxWidth - prefix.size()) : maxWidth;
+
+            if (pos + avail >= text.size()) {
+                out << "| " << std::left << std::setw(maxWidth) << (prefix + text.substr(pos)) << " |\n";
+                break;
+            }
+
+            // Find the last space within the available width so words aren't split mid-word
+            size_t breakPos = text.rfind(' ', pos + avail);
+            if (breakPos == std::string::npos || breakPos <= pos) {
+                breakPos = pos + avail; 
+            }
+
+            std::string chunk = prefix + text.substr(pos, breakPos - pos);
+            out << "| " << std::left << std::setw(maxWidth) << chunk << " |\n";
+
+            pos = breakPos;
+            while (pos < text.size() && text[pos] == ' ') {
+                ++pos; 
+            }
+            firstLine = false;
+        }
+        };
+
+    // --- HEADER & SIDE-BY-SIDE CLASS EMBLEM ---
+    out << "\n" << border;
+    printBoxLine("                     D&D 5e (2024) OFFICIAL CHARACTER SHEET");
+    out << div;
+
+    std::string classLine = "Class:      " + getClassName(c.charClass) + " " + std::to_string(c.level) + " (" + c.subclass + ")";
     if (c.isMulticlass) {
-        classLine += " / " + std::to_string(c.secondLevel) + " " + getClassName(c.secondClass) +
+        classLine += " / " + getClassName(c.secondClass) + " " + std::to_string(c.secondLevel) +
             (c.secondLevel >= 3 ? " (" + c.secondSubclass + ")" : "");
     }
+
     std::array<std::string, 5> art = getClassAsciiArt(c.charClass);
     std::array<std::string, 5> info = {
-    "Name:       " + c.name,
-    classLine,
-    "Background: " + getBackgroundName(c.background),
-    "Armor:      " + getArmorName(c.armor) + (c.hasShield ? " + Shield" : ""),
-    "HP: " + std::to_string(c.hp) + " | AC: " + std::to_string(c.armorClass) +
-    " | Init: " + (c.initiativeBonus >= 0 ? "+" : "") + std::to_string(c.initiativeBonus)
+        "Name:       " + c.name + "  (Total Level " + std::to_string(totalLvl) + " | PB " + fmtMod(profBonus) + ")",
+        classLine,
+        "Species:    " + getRaceName(c.race) + "  |  Background: " + getBackgroundName(c.background),
+        "Defense:    " + getArmorName(c.armor) + (c.hasShield ? " + Shield" : ""),
+        "Vitals:     HP: " + std::to_string(c.hp) + "  |  AC: " + std::to_string(c.armorClass) +
+            "  |  Init: " + fmtMod(c.initiativeBonus) +
+            (c.saveBonus > 0 ? "  |  Save Bonus: +" + std::to_string(c.saveBonus) : "")
     };
+
     for (size_t i = 0; i < art.size(); ++i) {
-        out << art[i] << " | " << info[i] << "\n";
+        printBoxLine(art[i] + " | " + info[i]);
     }
-    out << "--------------------------------------------------------\n";
-    out << "ABILITY SCORES:\n";
+
+    // --- SIDE-BY-SIDE ABILITY SCORES (LEFT) & SAVING THROWS (RIGHT) ---
+    out << div;
+    printBoxLine("ABILITY SCORES                       | SAVING THROWS (* = Proficient)");
+    out << div;
+
     const std::array<std::string, 6> statNames = { "STR", "DEX", "CON", "INT", "WIS", "CHA" };
+    const std::array<std::string, 6> fullNames = { "Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma" };
+
     for (int i = 0; i < ABILITY_COUNT; ++i) {
         int mod = getModifier(c.scores[i]);
-        out << "  " << statNames[i] << ": " << c.scores[i]
-            << " (" << (mod >= 0 ? "+" : "") << mod << ")\n";
+        int saveMod = mod + (c.savingThrowProfs[i] ? profBonus : 0) + c.saveBonus;
+
+        std::ostringstream leftCol;
+        leftCol << std::left << std::setw(14) << fullNames[i]
+            << std::setw(4) << c.scores[i]
+            << "(" << fmtMod(mod) << ")";
+
+        std::ostringstream rightCol;
+        rightCol << (c.savingThrowProfs[i] ? " * " : "   ")
+            << std::left << std::setw(14) << fullNames[i]
+            << fmtMod(saveMod);
+
+        std::ostringstream row;
+        row << std::left << std::setw(36) << leftCol.str() << " | " << rightCol.str();
+        printBoxLine(row.str());
     }
-    out << "--------------------------------------------------------\n";
-    out << "SAVING THROWS (* = Proficient"
-        << (c.saveBonus > 0 ? ", +" + std::to_string(c.saveBonus) + " Magic Item Bonus" : "")
-        << "):\n";
-    for (int i = 0; i < ABILITY_COUNT; ++i) {
-        int saveMod = getModifier(c.scores[i]) + (c.savingThrowProfs[i] ? profBonus : 0) + c.saveBonus;
-        out << (c.savingThrowProfs[i] ? " * " : "   ")
-            << statNames[i] << ": " << (saveMod >= 0 ? "+" : "") << saveMod << "\n";
-    }
+
+    // --- TWO-COLUMN SKILL PROFICIENCIES ---
     if (!c.skillProfs.empty()) {
         auto getSkillAbility = [](const std::string& sk) -> int {
             if (sk == "Athletics") return STR;
@@ -1520,69 +1621,99 @@ void writeSheet(std::ostream& out, const Character& c) {
             if (sk == "Animal Handling" || sk == "Insight" || sk == "Medicine" || sk == "Perception" || sk == "Survival") return WIS;
             return CHA;
             };
-        out << "--------------------------------------------------------\n";
-        out << "SKILL PROFICIENCIES (PB +" << profBonus << "):\n";
-        for (const auto& sk : c.skillProfs) {
-            int statIdx = getSkillAbility(sk);
-            int totalMod = getModifier(c.scores[statIdx]) + profBonus;
-            out << "  * " << sk << " (" << statNames[statIdx] << "): "
-                << (totalMod >= 0 ? "+" : "") << totalMod << "\n";
+
+        out << div;
+        printBoxLine("SKILL PROFICIENCIES (* = Expertise)");
+        out << div;
+
+        for (size_t i = 0; i < c.skillProfs.size(); i += 2) {
+            auto formatSkill = [&](const std::string& sk) -> std::string {
+                int statIdx = getSkillAbility(sk);
+                bool hasExp = (std::find(c.skillExpertise.begin(), c.skillExpertise.end(), sk) != c.skillExpertise.end());
+                int totalMod = getModifier(c.scores[statIdx]) + profBonus * (hasExp ? 2 : 1);
+
+                std::ostringstream s;
+                s << (hasExp ? "*" : " ") << std::left << std::setw(18) << sk
+                    << "(" << statNames[statIdx] << ") " << fmtMod(totalMod);
+                return s.str();
+                };
+
+            std::ostringstream row;
+            row << std::left << std::setw(37) << formatSkill(c.skillProfs[i]);
+            if (i + 1 < c.skillProfs.size()) {
+                row << " | " << formatSkill(c.skillProfs[i + 1]);
+            }
+            printBoxLine(row.str());
         }
     }
+
+    // --- SPELL SLOTS BAR ---
     bool hasSlots = false;
     for (int s : c.spellSlots) {
         if (s > 0) { hasSlots = true; break; }
     }
     if (hasSlots) {
-        out << "--------------------------------------------------------\n";
-        out << "SPELL SLOTS: ";
+        out << div;
+        std::ostringstream slotLine;
+        slotLine << "SPELL SLOTS:  ";
         for (int i = 0; i < 9; ++i) {
             if (c.spellSlots[i] > 0) {
-                out << "L" << (i + 1) << " [" << c.spellSlots[i] << "]  ";
+                slotLine << "L" << (i + 1) << "[" << c.spellSlots[i] << "]  ";
             }
         }
-        out << "\n";
+        printBoxLine(slotLine.str());
     }
-    if (!c.originFeats.empty()) {
-        out << "--------------------------------------------------------\n";
-        out << "ORIGIN FEATS:\n";
+
+    // --- ORIGIN FEATS & SPECIES TRAITS ---
+    if (!c.originFeats.empty() || !c.raceFeatures.empty()) {
+        out << div;
+        printBoxLine("SPECIES TRAITS & ORIGIN FEATS");
+        out << div;
         for (OriginFeat feat : c.originFeats) {
-            out << "  * " << getOriginFeatName(feat) << "\n";
+            printBoxLine(" * [Origin Feat] " + getOriginFeatName(feat));
         }
-    }
-    if (!c.raceFeatures.empty()) {
-        out << "--------------------------------------------------------\n";
-        out << "SPECIES / RACIAL ABILITIES:\n";
         for (const auto& trait : c.raceFeatures) {
-            out << "  * " << trait << "\n";
+            printBoxLine(" * [Species]     " + trait);
         }
     }
+
+    // --- CLASS ABILITIES, GENERAL FEATS & INVOCATIONS ---
     if (!c.features.empty()) {
-        out << "--------------------------------------------------------\n";
-        out << "CLASS ABILITIES & FEATURES:\n";
+        out << div;
+        printBoxLine("CLASS FEATURES, FEATS & INVOCATIONS");
+        out << div;
         for (const auto& feat : c.features) {
-            out << "  * " << feat << "\n";
+            printBoxLine(" * " + feat);
         }
     }
+
+    // --- INVENTORY & EQUIPMENT ---
     if (!c.inventory.empty()) {
-        out << "--------------------------------------------------------\n";
-        out << "INVENTORY & EQUIPMENT:\n";
+        out << div;
+        printBoxLine("INVENTORY & EQUIPMENT");
+        out << div;
         for (const auto& item : c.inventory) {
-            out << "  * " << item << "\n";
+            printBoxLine(" * " + item);
         }
     }
-    out << "--------------------------------------------------------\n";
-    out << "COMBAT ACTIONS & SPELLS:\n";
+
+    // --- ALIGNED COMBAT ACTIONS & PREPARED SPELLS TABLE ---
+    out << div;
+    printBoxLine("COMBAT ACTIONS & SPELLS          | HIT / SAVE     | DAMAGE / EFFECT");
+    out << div;
     for (const auto& act : c.actions) {
-        out << "  * " << act.name
-            << " | " << act.hitOrSaveText
-            << " | " << act.damageText << "\n";
+        std::ostringstream row;
+        row << std::left << std::setw(32) << act.name.substr(0, 31)
+            << " | " << std::left << std::setw(14) << act.hitOrSaveText.substr(0, 14)
+            << " | " << act.damageText;
+        printBoxLine(row.str());
         if (!act.notes.empty()) {
-            out << "      -> " << act.notes << "\n";
+            printBoxLine("    -> " + act.notes);
         }
     }
-    out << "========================================================\n";
+    out << border;
 }
+
 // Prints the character sheet to console window
 void printSheet(const Character& c) {
     writeSheet(std::cout, c);
