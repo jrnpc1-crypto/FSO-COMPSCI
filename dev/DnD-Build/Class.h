@@ -129,6 +129,7 @@ void applyClassDetails(Character& c, std::mt19937& rng);
 Character createCharacter(const std::string& name, CharacterRace chosenRace, CharacterClass chosenClass,
     const std::string& chosenSubclass, CharacterBackground chosenBg, int chosenLevel,
     ArmorType chosenArmor, bool hasShield, std::mt19937& rng);
+Character createQuickRandomCharacter(CharacterClass chosenClass, std::mt19937& rng);
 void levelUp(Character& c, std::mt19937& rng);
 void writeSheet(std::ostream& out, const Character& c);
 void printSheet(const Character& c);

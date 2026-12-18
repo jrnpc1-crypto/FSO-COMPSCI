@@ -7,6 +7,7 @@
 #include <iostream>
 #include <random>
 #include <string>
+#include <vector>
 
 // Interactive multi-step editor loop for loaded ".sav" characters
 void runCharacterEditorLoop(Character& hero, std::mt19937& rng) {
@@ -27,7 +28,9 @@ void runCharacterEditorLoop(Character& hero, std::mt19937& rng) {
         std::cout << "  7. Add Feats / Epic Boons\n";
         std::cout << "  8. Edit Spellbook / Add Custom Spells\n";
         std::cout << "  9. Remove a Prepared Spell\n";
-        if (hero.charClass == CharacterClass::Warlock || (hero.isMulticlass && hero.secondClass == CharacterClass::Warlock)) {
+
+        bool isWarlock = (hero.charClass == CharacterClass::Warlock || (hero.isMulticlass && hero.secondClass == CharacterClass::Warlock));
+        if (isWarlock) {
             std::cout << " 10. Manage Warlock Eldritch Invocations\n";
             std::cout << " 11. Preview Updated Character Sheet\n";
             std::cout << " 12. Finish Editing & Proceed to Save\n";
@@ -37,7 +40,6 @@ void runCharacterEditorLoop(Character& hero, std::mt19937& rng) {
             std::cout << " 11. Finish Editing & Proceed to Save\n";
         }
 
-        bool isWarlock = (hero.charClass == CharacterClass::Warlock || (hero.isMulticlass && hero.secondClass == CharacterClass::Warlock));
         int maxOption = isWarlock ? 12 : 11;
         int updateChoice = InputHelper::getValidatedInt("Enter choice (1-" + std::to_string(maxOption) + "): ", 1, maxOption);
 
@@ -155,12 +157,15 @@ int main() {
     std::random_device rd;
     std::mt19937 rng(rd());
 
-    std::cout << "1. Create New Character\n2. Load Saved Character (.sav)\n";
-    int startChoice = InputHelper::getValidatedInt("Enter choice (1-2): ", 1, 2);
+    std::cout << "1. Create New Character (Full Custom)\n"
+        << "2. Quick Random Character (Pick Class Only)\n"
+        << "3. Load Saved Character (.sav)\n";
+    int startChoice = InputHelper::getValidatedInt("Enter choice (1-3): ", 1, 3);
 
     Character hero;
 
-    if (startChoice == 2) {
+    if (startChoice == 3) {
+        // Load an existing .sav character and launch the multi-step editor loop
         std::string loadName = InputHelper::getValidatedString("Enter saved character name (without .sav): ");
 
         if (!loadCharacterData(loadName + ".sav", hero, rng)) {
@@ -172,9 +177,26 @@ int main() {
         runCharacterEditorLoop(hero, rng);
         printSheet(hero);
     }
+    else if (startChoice == 2) {
+        // Pick a Class only; randomize Name, Race, Subclass, Background, Level, Armor, and Stats
+        CharacterClass selectedClass = chooseClass();
+        hero = createQuickRandomCharacter(selectedClass, rng);
+        printSheet(hero);
+    }
     else {
-        // Create a brand-new character with validated non-empty name
-        std::string name = InputHelper::getValidatedString("Enter character name: ");
+        // Full custom character creation flow (blank name generates a random fantasy name)
+        std::string name = InputHelper::getValidatedString("Enter character name (or press Enter for random name): ", true);
+
+        if (name.empty()) {
+            const std::vector<std::string> randomNames = {
+                "Aelar", "Bram", "Caelum", "Darian", "Elara", "Faelan",
+                "Garrick", "Kaelen", "Lyra", "Maelis", "Nyx", "Orion",
+                "Seraphina", "Thalia", "Thorin", "Valen", "Vesper", "Zephyr"
+            };
+            std::uniform_int_distribution<size_t> dist(0, randomNames.size() - 1);
+            name = randomNames[dist(rng)];
+            std::cout << "Generated random name: " << name << "\n";
+        }
 
         CharacterRace selectedRace = chooseRace();
         CharacterClass selectedClass = chooseClass();
@@ -192,7 +214,7 @@ int main() {
         printSheet(hero);
     }
 
-    // Export both the printable .txt sheet and the updated .sav file using strict Yes/No validation
+    // Export both the printable .txt sheet and the reloadable .sav file using strict Yes/No validation
     if (InputHelper::getValidatedYesNo("\nSave character sheet to a printable .txt file (and .sav)? (y/n): ")) {
         saveSheetToFile(hero);
     }

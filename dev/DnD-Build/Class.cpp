@@ -1231,6 +1231,114 @@ Character createCharacter(const std::string& name, CharacterRace chosenRace, Cha
     c.armorClass = calculateAC(c);
     return c;
 }
+// Creates a complete character using only a chosen Class and randomizing everything else
+Character createQuickRandomCharacter(CharacterClass chosenClass, std::mt19937& rng) {
+    // 1. Pick a random fantasy name
+    const std::vector<std::string> randomNames = {
+        "Aelar", "Bram", "Caelum", "Darian", "Elara", "Faelan",
+        "Garrick", "Kaelen", "Lyra", "Maelis", "Nyx", "Orion",
+        "Seraphina", "Thalia", "Thorin", "Valen", "Vesper", "Zephyr"
+    };
+    std::uniform_int_distribution<size_t> nameDist(0, randomNames.size() - 1);
+    std::string randName = randomNames[nameDist(rng)];
+
+    // 2. Randomize Race (1..9), Background (1..6), Level (1..20), and Shield (50% chance)
+    std::uniform_int_distribution<int> raceDist(1, 9);
+    std::uniform_int_distribution<int> bgDist(1, 6);
+    std::uniform_int_distribution<int> lvlDist(1, 20);
+    std::uniform_int_distribution<int> coinFlip(0, 1);
+
+    CharacterRace randRace = static_cast<CharacterRace>(raceDist(rng));
+    CharacterBackground randBg = static_cast<CharacterBackground>(bgDist(rng));
+    int randLevel = lvlDist(rng);
+    bool randShield = (coinFlip(rng) == 1);
+
+    // 3. Pick one of the 4 official 2024 subclasses for the chosen class
+    std::vector<std::string> subclasses;
+    switch (chosenClass) {
+    case CharacterClass::Barbarian: subclasses = { "Path of the Berserker", "Path of the Wild Heart", "Path of the World Tree", "Path of the Zealot" }; break;
+    case CharacterClass::Bard:      subclasses = { "College of Dance", "College of Glamour", "College of Lore", "College of Valor" }; break;
+    case CharacterClass::Cleric:    subclasses = { "Life Domain", "Light Domain", "Trickery Domain", "War Domain" }; break;
+    case CharacterClass::Druid:     subclasses = { "Circle of the Land", "Circle of the Moon", "Circle of the Sea", "Circle of the Stars" }; break;
+    case CharacterClass::Fighter:   subclasses = { "Battle Master", "Champion", "Eldritch Knight", "Psi Warrior" }; break;
+    case CharacterClass::Monk:      subclasses = { "Warrior of Mercy", "Warrior of Shadow", "Warrior of the Elements", "Warrior of the Open Hand" }; break;
+    case CharacterClass::Paladin:   subclasses = { "Oath of Devotion", "Oath of Glory", "Oath of the Ancients", "Oath of Vengeance" }; break;
+    case CharacterClass::Ranger:    subclasses = { "Beast Master", "Fey Wanderer", "Gloom Stalker", "Hunter" }; break;
+    case CharacterClass::Rogue:     subclasses = { "Arcane Trickster", "Assassin", "Soulknife", "Thief" }; break;
+    case CharacterClass::Sorcerer:  subclasses = { "Aberrant Sorcery", "Clockwork Sorcery", "Draconic Sorcery", "Wild Magic Sorcery" }; break;
+    case CharacterClass::Warlock:   subclasses = { "Archfey Patron", "Celestial Patron", "Fiend Patron", "Great Old One Patron" }; break;
+    case CharacterClass::Wizard:    subclasses = { "Abjurer", "Diviner", "Evoker", "Illusionist" }; break;
+    }
+    std::uniform_int_distribution<size_t> subDist(0, subclasses.size() - 1);
+    std::string randSubclass = subclasses[subDist(rng)];
+
+    // 4. Pick class-appropriate random Armor (unarmored for Barbarian/Monk/Sorcerer/Wizard, armored for others)
+    ArmorType randArmor = ArmorType::Unarmored;
+    if (chosenClass == CharacterClass::Barbarian || chosenClass == CharacterClass::Monk) {
+        randArmor = ArmorType::Unarmored;
+        randShield = (chosenClass == CharacterClass::Barbarian && coinFlip(rng) == 1);
+    }
+    else if (chosenClass == CharacterClass::Sorcerer || chosenClass == CharacterClass::Wizard) {
+        randArmor = ArmorType::Unarmored;
+        randShield = false;
+    }
+    else if (chosenClass == CharacterClass::Fighter || chosenClass == CharacterClass::Paladin) {
+        std::uniform_int_distribution<int> heavyDist(9, 12); // Ring Mail to Plate
+        randArmor = static_cast<ArmorType>(heavyDist(rng));
+    }
+    else if (chosenClass == CharacterClass::Cleric || chosenClass == CharacterClass::Druid || chosenClass == CharacterClass::Ranger) {
+        std::uniform_int_distribution<int> medDist(4, 8); // Hide to Half Plate
+        randArmor = static_cast<ArmorType>(medDist(rng));
+    }
+    else {
+        std::uniform_int_distribution<int> lightDist(2, 3); // Leather or Studded Leather
+        randArmor = static_cast<ArmorType>(lightDist(rng));
+        randShield = false;
+    }
+
+    // 5. Assemble the Character struct without interactive sub-menus
+    Character c;
+    c.name = randName;
+    c.race = randRace;
+    c.charClass = chosenClass;
+    c.subclass = randSubclass;
+    c.background = randBg;
+    c.level = randLevel;
+    c.armor = randArmor;
+    c.hasShield = randShield;
+
+    // Roll 4d6 drop lowest for all 6 ability scores
+    for (int i = 0; i < ABILITY_COUNT; ++i) {
+        c.scores[i] = roll4d6DropLowest(rng);
+    }
+
+    // Apply racial boosts, background boosts/feats (skipping Human interactive prompt), and class details
+    applyRaceBonuses(c.race, c.scores);
+
+    // Apply background boosts directly without triggering Human interactive prompt
+    OriginFeat bgFeat = OriginFeat::Tough;
+    switch (c.background) {
+    case CharacterBackground::Acolyte:  c.scores[WIS] = std::min(20, c.scores[WIS] + 2); c.scores[INT] = std::min(20, c.scores[INT] + 1); bgFeat = OriginFeat::MagicInitiate; break;
+    case CharacterBackground::Criminal: c.scores[DEX] = std::min(20, c.scores[DEX] + 2); c.scores[CON] = std::min(20, c.scores[CON] + 1); bgFeat = OriginFeat::Alert; break;
+    case CharacterBackground::Guard:    c.scores[STR] = std::min(20, c.scores[STR] + 2); c.scores[WIS] = std::min(20, c.scores[WIS] + 1); bgFeat = OriginFeat::Alert; break;
+    case CharacterBackground::Guide:    c.scores[DEX] = std::min(20, c.scores[DEX] + 2); c.scores[WIS] = std::min(20, c.scores[WIS] + 1); bgFeat = OriginFeat::MagicInitiate; break;
+    case CharacterBackground::Sage:     c.scores[INT] = std::min(20, c.scores[INT] + 2); c.scores[CON] = std::min(20, c.scores[CON] + 1); bgFeat = OriginFeat::MagicInitiate; break;
+    case CharacterBackground::Soldier:  c.scores[STR] = std::min(20, c.scores[STR] + 2); c.scores[CON] = std::min(20, c.scores[CON] + 1); bgFeat = OriginFeat::SavageAttacker; break;
+    }
+    c.originFeats.push_back(bgFeat);
+    if (c.race == CharacterRace::Human) {
+        c.originFeats.push_back(bgFeat == OriginFeat::Tough ? OriginFeat::Alert : OriginFeat::Tough);
+    }
+
+    applyClassDetails(c, rng);
+    ItemDatabase::applyStartingEquipment(c);
+    SpellDatabase::applySubclassSpells(c);
+    ItemDatabase::applyMagicItemEffects(c);
+    c.armorClass = calculateAC(c);
+
+    return c;
+}
+
 //Returning the average HP gain per level for any class
 int getClassAvgHpGain(CharacterClass cls) {
     switch (cls) {
