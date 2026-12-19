@@ -2,6 +2,7 @@
 #include <iostream>
 #include <limits>
 
+// Converts a CharacterRace enum value into its human-readable string name
 std::string getRaceName(CharacterRace race) {
     switch (race) {
     case CharacterRace::Dragonborn: return "Dragonborn";
@@ -13,13 +14,18 @@ std::string getRaceName(CharacterRace race) {
     case CharacterRace::HalfOrc:    return "Half-Orc";
     case CharacterRace::Human:      return "Human";
     case CharacterRace::Tiefling:   return "Tiefling";
-    default:                        return "Unknown";
+    case CharacterRace::Aasimar: return "Aasimar";
+    case CharacterRace::Goliath: return "Goliath";
+    case CharacterRace::Orc:     return "Orc";
+    default:                        return "Unknown"; // Fallback 
     }
 }
 
+// Displays an interactive menu and validates user input to select a CharacterRace
 CharacterRace chooseRace() {
     int choice = 0;
 
+    // Loop until the user enters a valid integer between 1 and 9
     while (true) {
         std::cout << "\nChoose a Race:\n";
         std::cout << "1. Dragonborn (+2 STR, +1 CHA)\n";
@@ -31,19 +37,23 @@ CharacterRace chooseRace() {
         std::cout << "7. Half-Orc   (+2 STR, +1 CON)\n";
         std::cout << "8. Human      (+1 to all stats)\n";
         std::cout << "9. Tiefling   (+2 CHA, +1 INT)\n";
-        std::cout << "Enter choice (1-9): ";
+        std::cout << "10. Aasimar    (+2 CHA, +1 WIS)\n";
+        std::cout << "11. Goliath    (+2 STR, +1 CON)\n";
+        std::cout << "12. Orc        (+2 STR, +1 CON)\n";
+        std::cout << "Enter choice (1-12): ";
 
-        if (std::cin >> choice && choice >= 1 && choice <= 9) {
+        if (std::cin >> choice && choice >= 1 && choice <= 12) {
             std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-            return (CharacterRace)choice;
+            return static_cast<CharacterRace>(choice);
         }
 
-        std::cout << "Invalid selection. Please enter a number from 1 to 9.\n";
+        std::cout << "Invalid selection. Please enter a number from 1 to 12.\n";
         std::cin.clear();
         std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
     }
 }
 
+// Modifies the character's ability score array in-place based on their chosen race
 void applyRaceBonuses(CharacterRace race, std::array<int, ABILITY_COUNT>& scores) {
     switch (race) {
     case CharacterRace::Dragonborn:
@@ -76,6 +86,7 @@ void applyRaceBonuses(CharacterRace race, std::array<int, ABILITY_COUNT>& scores
         scores[CON] += 1;
         break;
     case CharacterRace::Human:
+        // Loop through all six ability scores and add +1 to each
         for (int i = 0; i < ABILITY_COUNT; ++i) {
             scores[i] += 1;
         }
@@ -83,6 +94,18 @@ void applyRaceBonuses(CharacterRace race, std::array<int, ABILITY_COUNT>& scores
     case CharacterRace::Tiefling:
         scores[CHA] += 2;
         scores[INT] += 1;
+        break;
+    case CharacterRace::Aasimar:
+        scores[CHA] += 2;
+        scores[WIS] += 1;
+        break;
+    case CharacterRace::Goliath:
+        scores[STR] += 2;
+        scores[CON] += 1;
+        break;
+    case CharacterRace::Orc:
+        scores[STR] += 2;
+        scores[CON] += 1;
         break;
     }
 }
