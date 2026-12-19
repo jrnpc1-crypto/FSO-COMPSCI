@@ -144,8 +144,8 @@ std::vector<CombatAction> CombatSystem::buildActionList(
 
 // Validates and consumes 1 spell slot of `spellLevel` (returns false if no slots remain)
 bool CombatSystem::castSpell(int spellLevel, std::array<int, 9>& currentSlots) {
-    if (spellLevel == 0) return true; // Cantrips are cast at will and never consume slots
-    if (spellLevel < 1 || spellLevel > 9) return false; // Reject invalid spell levels
+    if (spellLevel == 0) return true; 
+    if (spellLevel < 1 || spellLevel > 9) return false;
 
     // Convert 1-based spell level (1-9) to 0-based array index (0-8) and decrement if available
     int idx = spellLevel - 1;
@@ -153,5 +153,5 @@ bool CombatSystem::castSpell(int spellLevel, std::array<int, 9>& currentSlots) {
         currentSlots[idx]--;
         return true;
     }
-    return false; // Out of slots for this level
+    return false; 
 }

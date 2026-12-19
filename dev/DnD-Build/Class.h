@@ -76,6 +76,10 @@ struct Character {
     CharacterRace race = CharacterRace::Human;
     CharacterClass charClass = CharacterClass::Fighter;
     std::string subclass;
+    bool isMulticlass = false;
+    CharacterClass secondClass = CharacterClass::Wizard;
+    std::string secondSubclass;
+    int secondLevel = 0; 
     CharacterBackground background = CharacterBackground::Soldier;
     int level = 1;
 
@@ -140,6 +144,7 @@ void applyExpertise(Character& c);
 Character createCharacter(const std::string& name, CharacterRace chosenRace, CharacterClass chosenClass,
     const std::string& chosenSubclass, CharacterBackground chosenBg, int chosenLevel,
     ArmorType chosenArmor, bool hasShield, std::mt19937& rng);
+Character createQuickRandomCharacter(CharacterClass chosenClass, std::mt19937& rng);
 void levelUp(Character& c, std::mt19937& rng);
 void writeSheet(std::ostream& out, const Character& c);
 void printSheet(const Character& c);

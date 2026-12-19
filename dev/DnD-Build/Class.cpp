@@ -1,4 +1,8 @@
 #include "Class.h"
+#include "FeatDatabase.h"
+#include "ItemDatabase.h"
+#include "Race.h"
+#include "SpellDatabase.h"
 #include <algorithm>
 #include <cmath>
 #include <fstream>
@@ -7,16 +11,23 @@
 #include <iostream>
 #include <limits>
 #include <numeric>
+#include <sstream>
+#include <iomanip>
 
+// Rolls four 6-sided dice and sums the highest three (standard DnD ability score roll)
 int roll4d6DropLowest(std::mt19937& rng) {
     std::uniform_int_distribution<int> d6(1, 6);
-    std::array<int, 4> rolls = { d6(rng), d6(rng), d6(rng), d6(rng) };
+    std::array<int, 4> rolls{};
+    for (int i = 0; i < 4; ++i) {
+        rolls[i] = d6(rng);
+    }
     std::sort(rolls.begin(), rolls.end());
     return std::accumulate(rolls.begin() + 1, rolls.end(), 0);
 }
 
+// Converts ability score (e.g., 14) into its modifier (e.g., +2)
 int getModifier(int score) {
-    return (int)std::floor((score - 10) / 2.0);
+    return static_cast<int>(std::floor((score - 10) / 2.0));
 }
 
 std::string getClassName(CharacterClass cClass) {
@@ -33,7 +44,7 @@ std::string getClassName(CharacterClass cClass) {
     case CharacterClass::Sorcerer:  return "Sorcerer";
     case CharacterClass::Warlock:   return "Warlock";
     case CharacterClass::Wizard:    return "Wizard";
-    default:                        return "Adventurer";
+    default:return "Unknown";
     }
 }
 
@@ -149,18 +160,18 @@ std::array<std::string, 5> getClassAsciiArt(CharacterClass cClass) {
 std::string getArmorName(ArmorType armor) {
     switch (armor) {
     case ArmorType::Unarmored:      return "Unarmored";
-    case ArmorType::Leather:        return "Leather Armor (Light)";
-    case ArmorType::StuddedLeather: return "Studded Leather (Light)";
-    case ArmorType::Hide:           return "Hide Armor (Medium)";
+    case ArmorType::Leather:return "Leather Armor (Light)";
+    case ArmorType::StuddedLeather: return "Studded Leather Armor (Light)";
+    case ArmorType::Hide:   return "Hide Armor (Medium)";
     case ArmorType::ChainShirt:     return "Chain Shirt (Medium)";
     case ArmorType::ScaleMail:      return "Scale Mail (Medium)";
     case ArmorType::Breastplate:    return "Breastplate (Medium)";
     case ArmorType::HalfPlate:      return "Half Plate (Medium)";
     case ArmorType::RingMail:       return "Ring Mail (Heavy)";
     case ArmorType::ChainMail:      return "Chain Mail (Heavy)";
-    case ArmorType::Splint:         return "Splint Armor (Heavy)";
-    case ArmorType::Plate:          return "Plate Armor (Heavy)";
-    default:                        return "Unarmored";
+    case ArmorType::Splint: return "Splint Armor (Heavy)";
+    case ArmorType::Plate:  return "Plate Armor (Heavy)";
+    default:return "Unarmored";
     }
 }
 
@@ -231,57 +242,130 @@ CharacterClass chooseClass() {
     }
 }
 
-std::string chooseSubclass(CharacterClass cClass) {
-    std::array<std::string, 4> options;
-
+//ASCII art rows identifying the character's class
+std::array<std::string, 5> getClassAsciiArt(CharacterClass cClass) {
     switch (cClass) {
     case CharacterClass::Barbarian:
-        options = { "Path of the Berserker", "Path of the Wild Heart", "Path of the World Tree", "Path of the Zealot" };
-        break;
+        return {
+            R"(   /\_/\     )",
+            R"(  ( > < ) _  )",
+            R"(   /|_|\=(_)=)",
+            R"(  / | | \ |  )",
+            R"( [BARBARIAN] )"
+        };
     case CharacterClass::Bard:
-        options = { "College of Dance", "College of Glamour", "College of Lore", "College of Valor" };
-        break;
+        return {
+            R"(     _       )",
+            R"(    / \      )",
+            R"(   |o o| /)  )",
+            R"(    \_/==((  )",
+            R"(   [ BARD ]  )"
+        };
     case CharacterClass::Cleric:
-        options = { "Life Domain", "Light Domain", "Trickery Domain", "War Domain" };
-        break;
+        return {
+            R"(      |      )",
+            R"(    --+--    )",
+            R"(      |      )",
+            R"(   |_____|   )",
+            R"(  [ CLERIC ] )"
+        };
     case CharacterClass::Druid:
-        options = { "Circle of the Land", "Circle of the Moon", "Circle of the Sea", "Circle of the Stars" };
-        break;
+        return {
+            R"(     .-.     )",
+            R"(    (   )    )",
+            R"(   '-.-'-'   )",
+            R"(     \|/     )",
+            R"(   [ DRUID ] )"
+        };
     case CharacterClass::Fighter:
-        options = { "Battle Master", "Champion", "Eldritch Knight", "Psi Warrior" };
-        break;
+        return {
+            R"(      ^      )",
+            R"(     /|\     )",
+            R"(     | |     )",
+            R"(    ==+==    )",
+            R"(  [ FIGHTER] )"
+        };
     case CharacterClass::Monk:
-        options = { "Warrior of Mercy", "Warrior of Shadow", "Warrior of the Elements", "Warrior of the Open Hand" };
-        break;
+        return {
+            R"(     (_)     )",
+            R"(    --|--    )",
+            R"(     / \     )",
+            R"(    _/ \_    )",
+            R"(   [ MONK ]  )"
+        };
     case CharacterClass::Paladin:
-        options = { "Oath of Devotion", "Oath of Glory", "Oath of the Ancients", "Oath of Vengeance" };
-        break;
+        return {
+            R"(    _____    )",
+            R"(   |  |  |   )",
+            R"(   |--+--|   )",
+            R"(    \_|_/    )",
+            R"(  [ PALADIN] )"
+        };
     case CharacterClass::Ranger:
-        options = { "Beast Master", "Fey Wanderer", "Gloom Stalker", "Hunter" };
-        break;
+        return {
+            R"(     (\      )",
+            R"(      \\     )",
+            R"(   ===>>-->  )",
+            R"(      //     )",
+            R"(  [ RANGER ] )"
+        };
     case CharacterClass::Rogue:
-        options = { "Arcane Trickster", "Assassin", "Soulknife", "Thief" };
-        break;
+        return {
+            R"(     /\      )",
+            R"(    /  \     )",
+            R"(    |  |     )",
+            R"(   ==++==    )",
+            R"(   [ ROGUE ] )"
+        };
     case CharacterClass::Sorcerer:
-        options = { "Aberrant Sorcery", "Clockwork Sorcery", "Draconic Sorcery", "Wild Magic Sorcery" };
-        break;
+        return {
+            R"(    *  *     )",
+            R"(   ( /\ )    )",
+            R"(    \  /     )",
+            R"(     ||      )",
+            R"(  [SORCERER] )"
+        };
     case CharacterClass::Warlock:
-        options = { "Archfey Patron", "Celestial Patron", "Fiend Patron", "Great Old One Patron" };
-        break;
+        return {
+            R"(     .-.     )",
+            R"(    ( o )    )",
+            R"(     '-'     )",
+            R"(   * /|\ *   )",
+            R"(  [ WARLOCK] )"
+        };
     case CharacterClass::Wizard:
-        options = { "Abjurer", "Diviner", "Evoker", "Illusionist" };
-        break;
+        return {
+            R"(      /\     )",
+            R"(     /  \    )",
+            R"(   _/____\_  )",
+            R"(    (o  o)   )",
+            R"(  [ WIZARD ] )"
+        };
+    default:
+        return {
+            R"(     )",
+            R"(    [ ? ]    )",
+            R"(     )",
+            R"(     )",
+            R"( [ADVENTURER])"
+        };
     }
     int choice = 0;
     while (true) {
-        std::cout << "\nChoose a 2024 " << getClassName(cClass) << " Subclass:\n";
-        for (int i = 0; i < 4; ++i) {
-            std::cout << (i + 1) << ". " << options.at(i) << "\n";
+        std::cout << "\nChoose a Class (1-12):\n";
+        std::cout << " 1. Barbarian   5. Fighter    9. Rogue\n";
+        std::cout << " 2. Bard6. Monk      10. Sorcerer\n";
+        std::cout << " 3. Cleric      7. Paladin   11. Warlock\n";
+        std::cout << " 4. Druid       8. Ranger    12. Wizard\n";
+        std::cout << "Enter choice: ";
+        if (std::cin >> choice && choice >= 1 && choice <= 12) {
+            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+            return static_cast<CharacterClass>(choice);
         }
         std::cout << "Enter choice (1-4): ";
         if (std::cin >> choice && choice >= 1 && choice <= 4) {
             std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-            return options.at(choice - 1);
+            return options[choice - 1];
         }
         std::cout << "Invalid selection. Please enter a number from 1 to 4.\n";
         std::cin.clear();
@@ -337,7 +421,7 @@ OriginFeat chooseExtraOriginFeat(OriginFeat alreadyChosen) {
             std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
             OriginFeat picked = static_cast<OriginFeat>(choice);
             if (picked == alreadyChosen) {
-                std::cout << "You already have that Origin Feat from your Background! Pick a different one.\n";
+                std::cout << "You already have " << getOriginFeatName(alreadyChosen) << " from your Background! Pick another.\n";
                 continue;
             }
             return picked;
@@ -348,14 +432,14 @@ OriginFeat chooseExtraOriginFeat(OriginFeat alreadyChosen) {
     }
 }
 int chooseLevel() {
-    int level = 1;
+    int lvl = 1;
     while (true) {
-        std::cout << "\nEnter Character Level (1-20): ";
-        if (std::cin >> level && level >= 1 && level <= 20) {
+        std::cout << "\nEnter starting Character Level (1-20): ";
+        if (std::cin >> lvl && lvl >= 1 && lvl <= 20) {
             std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-            return level;
+            return lvl;
         }
-        std::cout << "Invalid selection. Please enter a number from 1 to 20.\n";
+        std::cout << "Invalid level. Please enter a number from 1 to 20.\n";
         std::cin.clear();
         std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
     }
@@ -364,20 +448,15 @@ ArmorType chooseArmor(bool& hasShield) {
     int choice = 0;
     ArmorType chosen = ArmorType::Unarmored;
     while (true) {
-        std::cout << "\nChoose Armor:\n";
-        std::cout << " 1. Unarmored       (10 + DEX, or Class Unarmored Defense)\n";
-        std::cout << " 2. Leather         (11 + DEX)\n";
-        std::cout << " 3. Studded Leather (12 + DEX)\n";
-        std::cout << " 4. Hide            (12 + DEX, max +2)\n";
-        std::cout << " 5. Chain Shirt     (13 + DEX, max +2)\n";
-        std::cout << " 6. Scale Mail      (14 + DEX, max +2)\n";
-        std::cout << " 7. Breastplate     (14 + DEX, max +2)\n";
-        std::cout << " 8. Half Plate      (15 + DEX, max +2)\n";
-        std::cout << " 9. Ring Mail       (14 Heavy)\n";
-        std::cout << "10. Chain Mail      (16 Heavy)\n";
-        std::cout << "11. Splint          (17 Heavy)\n";
-        std::cout << "12. Plate           (18 Heavy)\n";
-        std::cout << "Enter choice (1-12): ";
+        std::cout << "\nChoose Armor (1-12):\n";
+        std::cout << "  1. Unarmored (10 + DEX)\n";
+        std::cout << "  2. Leather (11 + DEX)          3. Studded Leather (12 + DEX)\n";
+        std::cout << "  4. Hide (12 + DEX max 2)       5. Chain Shirt (13 + DEX max 2)\n";
+        std::cout << "  6. Scale Mail (14 + DEX max 2) 7. Breastplate (14 + DEX max 2)\n";
+        std::cout << "  8. Half Plate (15 + DEX max 2) 9. Ring Mail (14)\n";
+        std::cout << " 10. Chain Mail (16)            11. Splint (17)\n";
+        std::cout << " 12. Plate (18)\n";
+        std::cout << "Enter choice: ";
         if (std::cin >> choice && choice >= 1 && choice <= 12) {
             std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
             chosen = static_cast<ArmorType>(choice);
@@ -387,48 +466,120 @@ ArmorType chooseArmor(bool& hasShield) {
         std::cin.clear();
         std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
     }
+
     char shieldChoice = 'n';
     std::cout << "Equip a Shield (+2 AC)? (y/n): ";
     std::cin >> shieldChoice;
     std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
     hasShield = (shieldChoice == 'y' || shieldChoice == 'Y');
-    return chosen;
+
+    return static_cast<ArmorType>(choice);
 }
+    // Prompts the user to roll 4d6 drop lowest, use Standard Array, or manually enter 6 base ability scores
+    std::array<int, ABILITY_COUNT> chooseAbilityScores(std::mt19937 & rng) {
+        std::array<int, ABILITY_COUNT> scores{};
+        const std::array<std::string, ABILITY_COUNT> statNames = { "STR", "DEX", "CON", "INT", "WIS", "CHA" };
+        int method = 0;
+        while (true) {
+            std::cout << "\nChoose Ability Score Generation Method:\n";
+            std::cout << " 1. Roll 4d6 (Drop Lowest)\n";
+            std::cout << " 2. Standard Array (15, 14, 13, 12, 10, 8)\n";
+            std::cout << " 3. Manual Input (Enter base scores 3-18)\n";
+            std::cout << "Enter choice (1-3): ";
+            if (std::cin >> method && method >= 1 && method <= 3) {
+                std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+                break;
+            }
+            std::cout << "Invalid selection. Please enter 1, 2, or 3.\n";
+            std::cin.clear();
+            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        }
+        if (method == 1) {
+            for (int i = 0; i < ABILITY_COUNT; ++i) {
+                scores[i] = roll4d6DropLowest(rng);
+            }
+        }
+        else if (method == 2) {
+            scores = { 15, 14, 13, 12, 10, 8 };
+        }
+        else {
+            std::cout << "\nEnter base ability scores (3-18) before Background/Race bonuses:\n";
+            for (int i = 0; i < ABILITY_COUNT; ++i) {
+                int val = 0;
+                while (true) {
+                    std::cout << "  " << statNames[i] << ": ";
+                    if (std::cin >> val && val >= 3 && val <= 18) {
+                        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+                        scores[i] = val;
+                        break;
+                    }
+                    std::cout << "  Invalid score. Please enter a number from 3 to 18.\n";
+                    std::cin.clear();
+                    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+                }
+            }
+        }
+        return scores;
+    }
+
+// Calculates Armor Class 
 int calculateAC(const Character& c) {
     int dexMod = getModifier(c.scores.at(DEX));
     int conMod = getModifier(c.scores.at(CON));
     int wisMod = getModifier(c.scores.at(WIS));
-    int chaMod = getModifier(c.scores.at(CHA));
-    int ac = 10 + dexMod;
+    int shieldBonus = c.hasShield ? 2 : 0;
+
+    if (c.armor == ArmorType::Unarmored) {
+        int baseAC = 10 + dexMod;
+        bool hasBarb = (c.charClass == CharacterClass::Barbarian || (c.isMulticlass && c.secondClass == CharacterClass::Barbarian));
+        bool hasMonk = (c.charClass == CharacterClass::Monk || (c.isMulticlass && c.secondClass == CharacterClass::Monk));
+
+        if (hasBarb) {
+            baseAC = std::max(baseAC, 10 + dexMod + conMod);
+        }
+        if (hasMonk && !c.hasShield) {
+            baseAC = std::max(baseAC, 10 + dexMod + wisMod);
+        }
+        return baseAC + shieldBonus;
+    }
+
     switch (c.armor) {
-    case ArmorType::Unarmored:
-        if (c.charClass == CharacterClass::Barbarian) {
-            ac = 10 + dexMod + conMod;
-        }
-        else if (c.charClass == CharacterClass::Monk && !c.hasShield) {
-            ac = 10 + dexMod + wisMod;
-        }
-        else if (c.subclass == "Draconic Sorcery") {
-            ac = 10 + dexMod + chaMod;
-        }
-        break;
-    case ArmorType::Leather:        ac = 11 + dexMod; break;
-    case ArmorType::StuddedLeather: ac = 12 + dexMod; break;
-    case ArmorType::Hide:           ac = 12 + std::min(dexMod, 2); break;
-    case ArmorType::ChainShirt:     ac = 13 + std::min(dexMod, 2); break;
-    case ArmorType::ScaleMail:      ac = 14 + std::min(dexMod, 2); break;
-    case ArmorType::Breastplate:    ac = 14 + std::min(dexMod, 2); break;
-    case ArmorType::HalfPlate:      ac = 15 + std::min(dexMod, 2); break;
-    case ArmorType::RingMail:       ac = 14; break;
-    case ArmorType::ChainMail:      ac = 16; break;
-    case ArmorType::Splint:         ac = 17; break;
-    case ArmorType::Plate:          ac = 18; break;
+    case ArmorType::Leather:return 11 + dexMod + shieldBonus;
+    case ArmorType::StuddedLeather: return 12 + dexMod + shieldBonus;
+    case ArmorType::Hide:   return 12 + std::min(dexMod, 2) + shieldBonus;
+    case ArmorType::ChainShirt:     return 13 + std::min(dexMod, 2) + shieldBonus;
+    case ArmorType::ScaleMail:      return 14 + std::min(dexMod, 2) + shieldBonus;
+    case ArmorType::Breastplate:    return 14 + std::min(dexMod, 2) + shieldBonus;
+    case ArmorType::HalfPlate:      return 15 + std::min(dexMod, 2) + shieldBonus;
+    case ArmorType::RingMail:       return 14 + shieldBonus;
+    case ArmorType::ChainMail:      return 16 + shieldBonus;
+    case ArmorType::Splint: return 17 + shieldBonus;
+    case ArmorType::Plate:  return 18 + shieldBonus;
+    default:return 10 + dexMod + shieldBonus;
     }
-    if (c.hasShield) {
-        ac += 2;
-    }
-    return ac;
 }
+
+int getEffectiveCasterLevels(CharacterClass cls, const std::string& sub, int clsLvl) {
+    if (clsLvl <= 0) return 0;
+    switch (cls) {
+    case CharacterClass::Bard:
+    case CharacterClass::Cleric:
+    case CharacterClass::Druid:
+    case CharacterClass::Sorcerer:
+    case CharacterClass::Wizard:
+        return clsLvl;
+    case CharacterClass::Paladin:
+    case CharacterClass::Ranger:
+        return (clsLvl + 1) / 2;
+    default:
+        if ((sub == "Eldritch Knight" || sub == "Arcane Trickster") && clsLvl >= 3) {
+            return clsLvl / 3;
+        }
+        return 0;
+    }
+}
+
+// Populates the character's 9 spell slot levels
 void applySpellSlots(Character& c) {
     c.spellSlots.fill(0);
     int lvl = c.level;
@@ -497,15 +648,13 @@ void applyBackgroundAndFeats(Character& c) {
         c.scores[WIS] = std::min(20, c.scores[WIS] + 1);
         bgFeat = OriginFeat::MagicInitiate;
         break;
-    case CharacterBackground::Sage:
-        c.scores[INT] = std::min(20, c.scores[INT] + 2);
-        c.scores[WIS] = std::min(20, c.scores[WIS] + 1);
-        bgFeat = OriginFeat::MagicInitiate;
+    case CharacterRace::Dwarf:
+        c.raceFeatures.push_back("Darkvision (120 ft), Dwarven Resilience (Poison resistance)");
+        c.raceFeatures.push_back("Dwarven Toughness (+1 HP per level), Stonecunning (Tremorsense 60 ft)");
         break;
-    case CharacterBackground::Soldier:
-        c.scores[STR] = std::min(20, c.scores[STR] + 2);
-        c.scores[CON] = std::min(20, c.scores[CON] + 1);
-        bgFeat = OriginFeat::SavageAttacker;
+    case CharacterRace::Elf:
+        c.raceFeatures.push_back("Darkvision (60 ft), Fey Ancestry, Keen Senses, Trance");
+        c.raceFeatures.push_back("Elven Lineage (Cantrip at L1, L3 spell, L5 spell)");
         break;
     case CharacterBackground::Artisan:
         c.scores[INT] = std::min(20, c.scores[INT] + 2);
@@ -576,25 +725,24 @@ void applyProficiencies(Character& c, std::mt19937& rng) {
         addSkill("Insight");
         addSkill("Religion");
         break;
-    case CharacterBackground::Criminal:
-        addSkill("Sleight of Hand");
-        addSkill("Stealth");
+    case CharacterRace::HalfElf:
+        c.raceFeatures.push_back("Darkvision (60 ft), Fey Ancestry, Skill Versatility (+2 Skills)");
         break;
-    case CharacterBackground::Guard:
-        addSkill("Athletics");
-        addSkill("Perception");
+    case CharacterRace::Halfling:
+        c.raceFeatures.push_back("Brave (Advantage vs Frightened), Halfling Nimbleness");
+        c.raceFeatures.push_back("Luck (Reroll 1s on d20 Tests), Naturally Stealthy");
         break;
-    case CharacterBackground::Guide:
-        addSkill("Stealth");
-        addSkill("Survival");
+    case CharacterRace::HalfOrc:
+        c.raceFeatures.push_back("Darkvision (60 ft), Relentless Endurance (Drop to 1 HP instead of 0)");
+        c.raceFeatures.push_back("Savage Attacks (Extra damage die on melee crit)");
         break;
-    case CharacterBackground::Sage:
-        addSkill("Arcana");
-        addSkill("History");
+    case CharacterRace::Human:
+        c.raceFeatures.push_back("Resourceful (Heroic Inspiration after Long Rest)");
+        c.raceFeatures.push_back("Skillful (+1 Skill), Versatile (+1 Origin Feat)");
         break;
-    case CharacterBackground::Soldier:
-        addSkill("Athletics");
-        addSkill("Intimidation");
+    case CharacterRace::Tiefling:
+        c.raceFeatures.push_back("Darkvision (60 ft), Otherworldly Presence (Thaumaturgy)");
+        c.raceFeatures.push_back("Fiendish Legacy (Damage resistance + L1, L3, L5 spells)");
         break;
     case CharacterBackground::Artisan:
         addSkill("Investigation");
@@ -641,67 +789,152 @@ void applyProficiencies(Character& c, std::mt19937& rng) {
     size_t classSkillCount = 2;
     switch (c.charClass) {
     case CharacterClass::Barbarian:
-        c.savingThrowProfs[STR] = true;
-        c.savingThrowProfs[CON] = true;
-        classSkillPool = { "Animal Handling", "Athletics", "Intimidation", "Nature", "Perception", "Survival" };
+        if (lvl >= 1)  outFeatures.push_back(prefix + "Rage, Unarmored Defense, Weapon Mastery (2)");
+        if (lvl >= 2)  outFeatures.push_back(prefix + "Danger Sense, Reckless Attack");
+        if (lvl >= 3)  outFeatures.push_back(prefix + "Primal Knowledge, Subclass: " + sub);
+        if (lvl >= 5)  outFeatures.push_back(prefix + "Extra Attack, Fast Movement (+10 ft)");
+        if (lvl >= 7)  outFeatures.push_back(prefix + "Feral Instinct, Instinctive Pounce");
+        if (lvl >= 9)  outFeatures.push_back(prefix + "Brutal Strike (+1d10)");
+        if (lvl >= 11) outFeatures.push_back(prefix + "Relentless Rage");
+        if (lvl >= 13) outFeatures.push_back(prefix + "Improved Brutal Strike");
+        if (lvl >= 15) outFeatures.push_back(prefix + "Persistent Rage");
+        if (lvl >= 17) outFeatures.push_back(prefix + "Improved Brutal Strike (+2d10)");
+        if (lvl >= 18) outFeatures.push_back(prefix + "Indomitable Might");
+        if (lvl >= 20) outFeatures.push_back(prefix + "Primal Champion (+4 STR & CON, max 25)");
         break;
     case CharacterClass::Bard:
-        c.savingThrowProfs[DEX] = true;
-        c.savingThrowProfs[CHA] = true;
-        classSkillCount = 3;
-        classSkillPool = { "Acrobatics", "Arcana", "Deception", "History", "Insight", "Intimidation", "Performance", "Persuasion", "Sleight of Hand", "Stealth" };
+        if (lvl >= 1)  outFeatures.push_back(prefix + "Bardic Inspiration (d6), Spellcasting");
+        if (lvl >= 2)  outFeatures.push_back(prefix + "Expertise (2 skills), Jack of All Trades");
+        if (lvl >= 3)  outFeatures.push_back(prefix + "Subclass: " + sub);
+        if (lvl >= 5)  outFeatures.push_back(prefix + "Font of Inspiration (d8, Short Rest recharge)");
+        if (lvl >= 7)  outFeatures.push_back(prefix + "Countercharm");
+        if (lvl >= 9)  outFeatures.push_back(prefix + "Expertise (2 more skills)");
+        if (lvl >= 10) outFeatures.push_back(prefix + "Magical Secrets (Bardic Inspiration d10)");
+        if (lvl >= 15) outFeatures.push_back(prefix + "Bardic Inspiration (d12)");
+        if (lvl >= 18) outFeatures.push_back(prefix + "Superior Inspiration");
+        if (lvl >= 20) outFeatures.push_back(prefix + "Words of Creation (Power Word Heal & Kill)");
         break;
     case CharacterClass::Cleric:
-        c.savingThrowProfs[WIS] = true;
-        c.savingThrowProfs[CHA] = true;
-        classSkillPool = { "History", "Insight", "Medicine", "Persuasion", "Religion" };
+        if (lvl >= 1)  outFeatures.push_back(prefix + "Spellcasting, Divine Order (Protector or Thaumaturge)");
+        if (lvl >= 2)  outFeatures.push_back(prefix + "Channel Divinity (Turn Undead / Divine Spark)");
+        if (lvl >= 3)  outFeatures.push_back(prefix + "Subclass: " + sub);
+        if (lvl >= 5)  outFeatures.push_back(prefix + "Sear Undead");
+        if (lvl >= 7)  outFeatures.push_back(prefix + "Blessed Strikes (Divine Strike or Potent Spellcasting)");
+        if (lvl >= 10) outFeatures.push_back(prefix + "Divine Intervention");
+        if (lvl >= 14) outFeatures.push_back(prefix + "Improved Blessed Strikes");
+        if (lvl >= 20) outFeatures.push_back(prefix + "Greater Divine Intervention");
         break;
     case CharacterClass::Druid:
-        c.savingThrowProfs[INT] = true;
-        c.savingThrowProfs[WIS] = true;
-        classSkillPool = { "Arcana", "Animal Handling", "Insight", "Medicine", "Nature", "Perception", "Religion", "Survival" };
+        if (lvl >= 1)  outFeatures.push_back(prefix + "Spellcasting, Druidic, Primal Order (Magician or Warden)");
+        if (lvl >= 2)  outFeatures.push_back(prefix + "Wild Shape, Wild Companion");
+        if (lvl >= 3)  outFeatures.push_back(prefix + "Subclass: " + sub);
+        if (lvl >= 5)  outFeatures.push_back(prefix + "Wild Resurgence");
+        if (lvl >= 7)  outFeatures.push_back(prefix + "Elemental Fury (Potent Spellcasting or Primal Strike)");
+        if (lvl >= 15) outFeatures.push_back(prefix + "Improved Elemental Fury");
+        if (lvl >= 18) outFeatures.push_back(prefix + "Beast Spells");
+        if (lvl >= 20) outFeatures.push_back(prefix + "Archdruid");
         break;
     case CharacterClass::Fighter:
-        c.savingThrowProfs[STR] = true;
-        c.savingThrowProfs[CON] = true;
-        classSkillPool = { "Acrobatics", "Animal Handling", "Athletics", "History", "Insight", "Intimidation", "Persuasion", "Perception", "Survival" };
+        if (lvl >= 1)  outFeatures.push_back(prefix + "Fighting Style, Second Wind, Weapon Mastery (3)");
+        if (lvl >= 2)  outFeatures.push_back(prefix + "Action Surge (1/rest), Tactical Mind");
+        if (lvl >= 3)  outFeatures.push_back(prefix + "Subclass: " + sub);
+        if (lvl >= 5)  outFeatures.push_back(prefix + "Extra Attack, Tactical Shift");
+        if (lvl >= 6)  outFeatures.push_back(prefix + "Level 6: Bonus Fighter ASI / Feat");
+        if (lvl >= 9)  outFeatures.push_back(prefix + "Indomitable (1/day), Tactical Master");
+        if (lvl >= 11) outFeatures.push_back(prefix + "Two Extra Attacks (3 attacks/Action)");
+        if (lvl >= 13) outFeatures.push_back(prefix + "Indomitable (2/day), Studied Attacks");
+        if (lvl >= 14) outFeatures.push_back(prefix + "Level 14: Bonus Fighter ASI / Feat");
+        if (lvl >= 17) outFeatures.push_back(prefix + "Action Surge (2/rest), Indomitable (3/day)");
+        if (lvl >= 20) outFeatures.push_back(prefix + "Three Extra Attacks (4 attacks/Action)");
         break;
     case CharacterClass::Monk:
-        c.savingThrowProfs[STR] = true;
-        c.savingThrowProfs[DEX] = true;
-        classSkillPool = { "Acrobatics", "Athletics", "History", "Insight", "Religion", "Stealth" };
+        if (lvl >= 1)  outFeatures.push_back(prefix + "Martial Arts (1d6), Unarmored Defense");
+        if (lvl >= 2)  outFeatures.push_back(prefix + "Monk's Focus, Unarmored Movement (+10 ft), Uncanny Metabolism");
+        if (lvl >= 3)  outFeatures.push_back(prefix + "Deflect Attacks, Subclass: " + sub);
+        if (lvl >= 4)  outFeatures.push_back(prefix + "Slow Fall");
+        if (lvl >= 5)  outFeatures.push_back(prefix + "Extra Attack, Stunning Strike, Martial Arts (1d8)");
+        if (lvl >= 6)  outFeatures.push_back(prefix + "Empowered Strikes (Force damage)");
+        if (lvl >= 7)  outFeatures.push_back(prefix + "Evasion");
+        if (lvl >= 9)  outFeatures.push_back(prefix + "Acrobatic Movement");
+        if (lvl >= 10) outFeatures.push_back(prefix + "Heightened Focus, Self-Restoration");
+        if (lvl >= 11) outFeatures.push_back(prefix + "Martial Arts (1d10)");
+        if (lvl >= 13) outFeatures.push_back(prefix + "Deflect Energy");
+        if (lvl >= 14) outFeatures.push_back(prefix + "Disciplined Survivor (Proficiency in all saves)");
+        if (lvl >= 15) outFeatures.push_back(prefix + "Perfect Focus");
+        if (lvl >= 17) outFeatures.push_back(prefix + "Martial Arts (1d12)");
+        if (lvl >= 18) outFeatures.push_back(prefix + "Superior Defense");
+        if (lvl >= 20) outFeatures.push_back(prefix + "Body and Mind (+4 DEX & WIS, max 25)");
         break;
     case CharacterClass::Paladin:
-        c.savingThrowProfs[WIS] = true;
-        c.savingThrowProfs[CHA] = true;
-        classSkillPool = { "Athletics", "Insight", "Intimidation", "Medicine", "Persuasion", "Religion" };
+        if (lvl >= 1)  outFeatures.push_back(prefix + "Lay on Hands, Spellcasting, Weapon Mastery (2)");
+        if (lvl >= 2)  outFeatures.push_back(prefix + "Fighting Style, Paladin's Smite (Free Divine Smite 1/day)");
+        if (lvl >= 3)  outFeatures.push_back(prefix + "Channel Divinity, Subclass: " + sub);
+        if (lvl >= 5)  outFeatures.push_back(prefix + "Extra Attack, Faithful Steed");
+        if (lvl >= 6)  outFeatures.push_back(prefix + "Aura of Protection (+CHA to saves)");
+        if (lvl >= 9)  outFeatures.push_back(prefix + "Abjure Foes");
+        if (lvl >= 10) outFeatures.push_back(prefix + "Aura of Courage");
+        if (lvl >= 11) outFeatures.push_back(prefix + "Radiant Strikes (+1d8 Radiant on melee hits)");
+        if (lvl >= 14) outFeatures.push_back(prefix + "Restoring Touch");
+        if (lvl >= 18) outFeatures.push_back(prefix + "Aura Expansion (30 ft)");
         break;
     case CharacterClass::Ranger:
-        c.savingThrowProfs[STR] = true;
-        c.savingThrowProfs[DEX] = true;
-        classSkillCount = 3;
-        classSkillPool = { "Animal Handling", "Athletics", "Insight", "Investigation", "Nature", "Perception", "Stealth", "Survival" };
+        if (lvl >= 1)  outFeatures.push_back(prefix + "Spellcasting, Favored Enemy (Free Hunter's Mark), Weapon Mastery (2)");
+        if (lvl >= 2)  outFeatures.push_back(prefix + "Deft Explorer, Fighting Style");
+        if (lvl >= 3)  outFeatures.push_back(prefix + "Subclass: " + sub);
+        if (lvl >= 5)  outFeatures.push_back(prefix + "Extra Attack");
+        if (lvl >= 6)  outFeatures.push_back(prefix + "Roving (+10 ft speed, Climb & Swim speed)");
+        if (lvl >= 9)  outFeatures.push_back(prefix + "Expertise (2 skills)");
+        if (lvl >= 10) outFeatures.push_back(prefix + "Tireless");
+        if (lvl >= 13) outFeatures.push_back(prefix + "Relentless Hunter (Unbreakable Hunter's Mark concentration)");
+        if (lvl >= 14) outFeatures.push_back(prefix + "Nature's Veil");
+        if (lvl >= 17) outFeatures.push_back(prefix + "Precise Hunter (Advantage vs Hunter's Mark target)");
+        if (lvl >= 18) outFeatures.push_back(prefix + "Feral Senses (Blindsight 30 ft)");
+        if (lvl >= 20) outFeatures.push_back(prefix + "Foe Slayer (Hunter's Mark die becomes d10)");
         break;
     case CharacterClass::Rogue:
-        c.savingThrowProfs[DEX] = true;
-        c.savingThrowProfs[INT] = true;
-        classSkillCount = 4;
-        classSkillPool = { "Acrobatics", "Athletics", "Deception", "Insight", "Intimidation", "Investigation", "Perception", "Persuasion", "Sleight of Hand", "Stealth" };
+        if (lvl >= 1)  outFeatures.push_back(prefix + "Expertise (2 skills), Sneak Attack (1d6), Thieves' Cant, Weapon Mastery (2)");
+        if (lvl >= 2)  outFeatures.push_back(prefix + "Cunning Action");
+        if (lvl >= 3)  outFeatures.push_back(prefix + "Steady Aim, Subclass: " + sub);
+        if (lvl >= 5)  outFeatures.push_back(prefix + "Cunning Strike, Uncanny Dodge (Sneak Attack 3d6)");
+        if (lvl >= 6)  outFeatures.push_back(prefix + "Expertise (2 more skills)");
+        if (lvl >= 7)  outFeatures.push_back(prefix + "Evasion, Reliable Talent");
+        if (lvl >= 10) outFeatures.push_back(prefix + "Level 10: Bonus Rogue ASI / Feat");
+        if (lvl >= 11) outFeatures.push_back(prefix + "Improved Cunning Strike (Sneak Attack 6d6)");
+        if (lvl >= 14) outFeatures.push_back(prefix + "Devious Strikes");
+        if (lvl >= 15) outFeatures.push_back(prefix + "Slippery Mind (WIS & CHA save proficiency)");
+        if (lvl >= 18) outFeatures.push_back(prefix + "Elusive");
+        if (lvl >= 20) outFeatures.push_back(prefix + "Stroke of Luck (Sneak Attack 10d6)");
         break;
     case CharacterClass::Sorcerer:
-        c.savingThrowProfs[CON] = true;
-        c.savingThrowProfs[CHA] = true;
-        classSkillPool = { "Arcana", "Deception", "Insight", "Intimidation", "Persuasion", "Religion" };
+        if (lvl >= 1)  outFeatures.push_back(prefix + "Spellcasting, Innate Sorcery");
+        if (lvl >= 2)  outFeatures.push_back(prefix + "Font of Magic (Sorcery Points), Metamagic (2 options)");
+        if (lvl >= 3)  outFeatures.push_back(prefix + "Subclass: " + sub);
+        if (lvl >= 5)  outFeatures.push_back(prefix + "Sorcerous Restoration");
+        if (lvl >= 7)  outFeatures.push_back(prefix + "Sorcery Incarnate");
+        if (lvl >= 10) outFeatures.push_back(prefix + "Metamagic (2 more options)");
+        if (lvl >= 17) outFeatures.push_back(prefix + "Metamagic (2 more options)");
+        if (lvl >= 20) outFeatures.push_back(prefix + "Arcane Apotheosis");
         break;
     case CharacterClass::Warlock:
-        c.savingThrowProfs[WIS] = true;
-        c.savingThrowProfs[CHA] = true;
-        classSkillPool = { "Arcana", "Deception", "History", "Intimidation", "Investigation", "Nature", "Religion" };
+        if (lvl >= 1)  outFeatures.push_back(prefix + "Eldritch Invocations (1), Pact Magic");
+        if (lvl >= 2)  outFeatures.push_back(prefix + "Magical Cunning, Eldritch Invocations (3 total)");
+        if (lvl >= 3)  outFeatures.push_back(prefix + "Subclass: " + sub);
+        if (lvl >= 5)  outFeatures.push_back(prefix + "Eldritch Invocations (5 total)");
+        if (lvl >= 9)  outFeatures.push_back(prefix + "Contact Patron, Eldritch Invocations (7 total)");
+        if (lvl >= 11) outFeatures.push_back(prefix + "Mystic Arcanum (6th-level spell)");
+        if (lvl >= 13) outFeatures.push_back(prefix + "Mystic Arcanum (7th-level spell)");
+        if (lvl >= 15) outFeatures.push_back(prefix + "Mystic Arcanum (8th-level spell), Eldritch Invocations (9 total)");
+        if (lvl >= 17) outFeatures.push_back(prefix + "Mystic Arcanum (9th-level spell)");
+        if (lvl >= 18) outFeatures.push_back(prefix + "Eldritch Invocations (10 total)");
+        if (lvl >= 20) outFeatures.push_back(prefix + "Eldritch Master");
         break;
     case CharacterClass::Wizard:
-        c.savingThrowProfs[INT] = true;
-        c.savingThrowProfs[WIS] = true;
-        classSkillPool = { "Arcana", "History", "Insight", "Investigation", "Medicine", "Nature", "Religion" };
+        if (lvl >= 1)  outFeatures.push_back(prefix + "Spellcasting, Ritual Adept, Arcane Recovery");
+        if (lvl >= 2)  outFeatures.push_back(prefix + "Scholar (Expertise in an academic skill)");
+        if (lvl >= 3)  outFeatures.push_back(prefix + "Subclass: " + sub);
+        if (lvl >= 5)  outFeatures.push_back(prefix + "Memorize Spell");
+        if (lvl >= 18) outFeatures.push_back(prefix + "Spell Mastery");
+        if (lvl >= 20) outFeatures.push_back(prefix + "Signature Spells");
         break;
     }
     if (c.race == CharacterRace::Human) {
@@ -719,9 +952,16 @@ void applyProficiencies(Character& c, std::mt19937& rng) {
     if (c.charClass == CharacterClass::Monk && c.level >= 14) {
         c.savingThrowProfs.fill(true);
     }
-    if (c.charClass == CharacterClass::Rogue && c.level >= 15) {
-        c.savingThrowProfs[WIS] = true;
-        c.savingThrowProfs[CHA] = true;
+    std::sort(c.features.begin(), c.features.end());
+}
+//Randomly pick items
+template <typename T>
+std::vector<T> pickRandomItems(std::vector<T> pool, size_t count, std::mt19937& rng) {
+
+    if (pool.empty() || count == 0) return {};
+    std::shuffle(pool.begin(), pool.end(), rng);
+    if (count < pool.size()) {
+        pool.resize(count);
     }
     bool hasSkilled = std::find(
         c.originFeats.begin(), c.originFeats.end(), OriginFeat::Skilled
@@ -808,187 +1048,151 @@ void applyClassFeatures(Character& c) {
     if (lvl >= 19) c.features.push_back("Level 19: Epic Boon Feat");
     switch (c.charClass) {
     case CharacterClass::Barbarian:
-        if (lvl >= 1)  c.features.push_back("Rage, Unarmored Defense, Weapon Mastery (2)");
-        if (lvl >= 2)  c.features.push_back("Danger Sense, Reckless Attack");
-        if (lvl >= 3)  c.features.push_back("Primal Knowledge, Subclass: " + c.subclass);
-        if (lvl >= 5)  c.features.push_back("Extra Attack, Fast Movement (+10 ft)");
-        if (lvl >= 7)  c.features.push_back("Feral Instinct, Instinctive Pounce");
-        if (lvl >= 9)  c.features.push_back("Brutal Strike (+1d10)");
-        if (lvl >= 11) c.features.push_back("Relentless Rage");
-        if (lvl >= 13) c.features.push_back("Improved Brutal Strike");
-        if (lvl >= 15) c.features.push_back("Persistent Rage");
-        if (lvl >= 17) c.features.push_back("Improved Brutal Strike (+2d10)");
-        if (lvl >= 18) c.features.push_back("Indomitable Might");
-        if (lvl >= 20) c.features.push_back("Primal Champion (+4 STR & CON, max 25)");
+        c.savingThrowProfs[STR] = true; c.savingThrowProfs[CON] = true;
+        classSkillPool = { "Animal Handling", "Athletics", "Intimidation", "Nature", "Perception", "Survival" };
         break;
     case CharacterClass::Bard:
-        if (lvl >= 1)  c.features.push_back("Bardic Inspiration (d6), Spellcasting");
-        if (lvl >= 2)  c.features.push_back("Expertise (2 skills), Jack of All Trades");
-        if (lvl >= 3)  c.features.push_back("Subclass: " + c.subclass);
-        if (lvl >= 5)  c.features.push_back("Font of Inspiration (d8, Short Rest recharge)");
-        if (lvl >= 7)  c.features.push_back("Countercharm");
-        if (lvl >= 9)  c.features.push_back("Expertise (2 more skills)");
-        if (lvl >= 10) c.features.push_back("Magical Secrets (Bardic Inspiration d10)");
-        if (lvl >= 15) c.features.push_back("Bardic Inspiration (d12)");
-        if (lvl >= 18) c.features.push_back("Superior Inspiration");
-        if (lvl >= 20) c.features.push_back("Words of Creation (Power Word Heal & Kill)");
+        c.savingThrowProfs[DEX] = true; c.savingThrowProfs[CHA] = true;
+        skillCount = 3;
+        classSkillPool = { "Acrobatics", "Athletics", "Deception", "History", "Insight", "Intimidation", "Perception", "Performance", "Persuasion", "Sleight of Hand", "Stealth" };
         break;
     case CharacterClass::Cleric:
-        if (lvl >= 1)  c.features.push_back("Spellcasting, Divine Order (Protector or Thaumaturge)");
-        if (lvl >= 2)  c.features.push_back("Channel Divinity (Turn Undead / Divine Spark)");
-        if (lvl >= 3)  c.features.push_back("Subclass: " + c.subclass);
-        if (lvl >= 5)  c.features.push_back("Sear Undead");
-        if (lvl >= 7)  c.features.push_back("Blessed Strikes (Divine Strike or Potent Spellcasting)");
-        if (lvl >= 10) c.features.push_back("Divine Intervention");
-        if (lvl >= 14) c.features.push_back("Improved Blessed Strikes");
-        if (lvl >= 20) c.features.push_back("Greater Divine Intervention");
+        c.savingThrowProfs[WIS] = true; c.savingThrowProfs[CHA] = true;
+        classSkillPool = { "History", "Insight", "Medicine", "Persuasion", "Religion" };
         break;
     case CharacterClass::Druid:
-        if (lvl >= 1)  c.features.push_back("Spellcasting, Druidic, Primal Order (Magician or Warden)");
-        if (lvl >= 2)  c.features.push_back("Wild Shape, Wild Companion");
-        if (lvl >= 3)  c.features.push_back("Subclass: " + c.subclass);
-        if (lvl >= 5)  c.features.push_back("Wild Resurgence");
-        if (lvl >= 7)  c.features.push_back("Elemental Fury (Potent Spellcasting or Primal Strike)");
-        if (lvl >= 15) c.features.push_back("Improved Elemental Fury");
-        if (lvl >= 18) c.features.push_back("Beast Spells");
-        if (lvl >= 20) c.features.push_back("Archdruid");
+        c.savingThrowProfs[INT] = true; c.savingThrowProfs[WIS] = true;
+        classSkillPool = { "Arcana", "Animal Handling", "Insight", "Medicine", "Nature", "Perception", "Religion", "Survival" };
         break;
     case CharacterClass::Fighter:
-        if (lvl >= 1)  c.features.push_back("Fighting Style, Second Wind, Weapon Mastery (3)");
-        if (lvl >= 2)  c.features.push_back("Action Surge (1/rest), Tactical Mind");
-        if (lvl >= 3)  c.features.push_back("Subclass: " + c.subclass);
-        if (lvl >= 5)  c.features.push_back("Extra Attack, Tactical Shift");
-        if (lvl >= 6)  c.features.push_back("Level 6: Bonus Fighter ASI / Feat");
-        if (lvl >= 9)  c.features.push_back("Indomitable (1/day), Tactical Master");
-        if (lvl >= 11) c.features.push_back("Two Extra Attacks (3 attacks/Action)");
-        if (lvl >= 13) c.features.push_back("Indomitable (2/day), Studied Attacks");
-        if (lvl >= 14) c.features.push_back("Level 14: Bonus Fighter ASI / Feat");
-        if (lvl >= 17) c.features.push_back("Action Surge (2/rest), Indomitable (3/day)");
-        if (lvl >= 20) c.features.push_back("Three Extra Attacks (4 attacks/Action)");
+        c.savingThrowProfs[STR] = true; c.savingThrowProfs[CON] = true;
+        classSkillPool = { "Acrobatics", "Animal Handling", "Athletics", "History", "Insight", "Intimidation", "Perception", "Survival" };
         break;
     case CharacterClass::Monk:
-        if (lvl >= 1)  c.features.push_back("Martial Arts (1d6), Unarmored Defense");
-        if (lvl >= 2)  c.features.push_back("Monk's Focus, Unarmored Movement (+10 ft), Uncanny Metabolism");
-        if (lvl >= 3)  c.features.push_back("Deflect Attacks, Subclass: " + c.subclass);
-        if (lvl >= 4)  c.features.push_back("Slow Fall");
-        if (lvl >= 5)  c.features.push_back("Extra Attack, Stunning Strike, Martial Arts (1d8)");
-        if (lvl >= 6)  c.features.push_back("Empowered Strikes (Force damage)");
-        if (lvl >= 7)  c.features.push_back("Evasion");
-        if (lvl >= 9)  c.features.push_back("Acrobatic Movement");
-        if (lvl >= 10) c.features.push_back("Heightened Focus, Self-Restoration");
-        if (lvl >= 11) c.features.push_back("Martial Arts (1d10)");
-        if (lvl >= 13) c.features.push_back("Deflect Energy");
-        if (lvl >= 14) c.features.push_back("Disciplined Survivor (Proficiency in all saves)");
-        if (lvl >= 15) c.features.push_back("Perfect Focus");
-        if (lvl >= 17) c.features.push_back("Martial Arts (1d12)");
-        if (lvl >= 18) c.features.push_back("Superior Defense");
-        if (lvl >= 20) c.features.push_back("Body and Mind (+4 DEX & WIS, max 25)");
+        c.savingThrowProfs[STR] = true; c.savingThrowProfs[DEX] = true;
+        classSkillPool = { "Acrobatics", "Athletics", "History", "Insight", "Religion", "Stealth" };
         break;
     case CharacterClass::Paladin:
-        if (lvl >= 1)  c.features.push_back("Lay on Hands, Spellcasting, Weapon Mastery (2)");
-        if (lvl >= 2)  c.features.push_back("Fighting Style, Paladin's Smite (Free Divine Smite 1/day)");
-        if (lvl >= 3)  c.features.push_back("Channel Divinity, Subclass: " + c.subclass);
-        if (lvl >= 5)  c.features.push_back("Extra Attack, Faithful Steed");
-        if (lvl >= 6)  c.features.push_back("Aura of Protection (+CHA to saves)");
-        if (lvl >= 9)  c.features.push_back("Abjure Foes");
-        if (lvl >= 10) c.features.push_back("Aura of Courage");
-        if (lvl >= 11) c.features.push_back("Radiant Strikes (+1d8 Radiant on melee hits)");
-        if (lvl >= 14) c.features.push_back("Restoring Touch");
-        if (lvl >= 18) c.features.push_back("Aura Expansion (30 ft)");
+        c.savingThrowProfs[WIS] = true; c.savingThrowProfs[CHA] = true;
+        classSkillPool = { "Athletics", "Insight", "Intimidation", "Medicine", "Persuasion", "Religion" };
         break;
     case CharacterClass::Ranger:
-        if (lvl >= 1)  c.features.push_back("Spellcasting, Favored Enemy (Free Hunter's Mark), Weapon Mastery (2)");
-        if (lvl >= 2)  c.features.push_back("Deft Explorer, Fighting Style");
-        if (lvl >= 3)  c.features.push_back("Subclass: " + c.subclass);
-        if (lvl >= 5)  c.features.push_back("Extra Attack");
-        if (lvl >= 6)  c.features.push_back("Roving (+10 ft speed, Climb & Swim speed)");
-        if (lvl >= 9)  c.features.push_back("Expertise (2 skills)");
-        if (lvl >= 10) c.features.push_back("Tireless");
-        if (lvl >= 13) c.features.push_back("Relentless Hunter (Unbreakable Hunter's Mark concentration)");
-        if (lvl >= 14) c.features.push_back("Nature's Veil");
-        if (lvl >= 17) c.features.push_back("Precise Hunter (Advantage vs Hunter's Mark target)");
-        if (lvl >= 18) c.features.push_back("Feral Senses (Blindsight 30 ft)");
-        if (lvl >= 20) c.features.push_back("Foe Slayer (Hunter's Mark die becomes d10)");
+        c.savingThrowProfs[STR] = true; c.savingThrowProfs[DEX] = true;
+        skillCount = 3;
+        classSkillPool = { "Animal Handling", "Athletics", "Insight", "Investigation", "Nature", "Perception", "Stealth", "Survival" };
         break;
     case CharacterClass::Rogue:
-        if (lvl >= 1)  c.features.push_back("Expertise (2 skills), Sneak Attack (1d6), Thieves' Cant, Weapon Mastery (2)");
-        if (lvl >= 2)  c.features.push_back("Cunning Action");
-        if (lvl >= 3)  c.features.push_back("Steady Aim, Subclass: " + c.subclass);
-        if (lvl >= 5)  c.features.push_back("Cunning Strike, Uncanny Dodge (Sneak Attack 3d6)");
-        if (lvl >= 6)  c.features.push_back("Expertise (2 more skills)");
-        if (lvl >= 7)  c.features.push_back("Evasion, Reliable Talent");
-        if (lvl >= 10) c.features.push_back("Level 10: Bonus Rogue ASI / Feat");
-        if (lvl >= 11) c.features.push_back("Improved Cunning Strike (Sneak Attack 6d6)");
-        if (lvl >= 14) c.features.push_back("Devious Strikes");
-        if (lvl >= 15) c.features.push_back("Slippery Mind (WIS & CHA save proficiency)");
-        if (lvl >= 18) c.features.push_back("Elusive");
-        if (lvl >= 20) c.features.push_back("Stroke of Luck (Sneak Attack 10d6)");
+        c.savingThrowProfs[DEX] = true; c.savingThrowProfs[INT] = true;
+        skillCount = 4;
+        classSkillPool = { "Acrobatics", "Athletics", "Deception", "Insight", "Intimidation", "Investigation", "Perception", "Performance", "Persuasion", "Sleight of Hand", "Stealth" };
         break;
     case CharacterClass::Sorcerer:
-        if (lvl >= 1)  c.features.push_back("Spellcasting, Innate Sorcery");
-        if (lvl >= 2)  c.features.push_back("Font of Magic (Sorcery Points), Metamagic (2 options)");
-        if (lvl >= 3)  c.features.push_back("Subclass: " + c.subclass);
-        if (lvl >= 5)  c.features.push_back("Sorcerous Restoration");
-        if (lvl >= 7)  c.features.push_back("Sorcery Incarnate");
-        if (lvl >= 10) c.features.push_back("Metamagic (2 more options)");
-        if (lvl >= 17) c.features.push_back("Metamagic (2 more options)");
-        if (lvl >= 20) c.features.push_back("Arcane Apotheosis");
+        c.savingThrowProfs[CON] = true; c.savingThrowProfs[CHA] = true;
+        classSkillPool = { "Arcana", "Deception", "Insight", "Intimidation", "Persuasion", "Religion" };
         break;
     case CharacterClass::Warlock:
-        if (lvl >= 1)  c.features.push_back("Eldritch Invocations (1), Pact Magic");
-        if (lvl >= 2)  c.features.push_back("Magical Cunning, Eldritch Invocations (3 total)");
-        if (lvl >= 3)  c.features.push_back("Subclass: " + c.subclass);
-        if (lvl >= 5)  c.features.push_back("Eldritch Invocations (5 total)");
-        if (lvl >= 9)  c.features.push_back("Contact Patron, Eldritch Invocations (7 total)");
-        if (lvl >= 11) c.features.push_back("Mystic Arcanum (6th-level spell)");
-        if (lvl >= 13) c.features.push_back("Mystic Arcanum (7th-level spell)");
-        if (lvl >= 15) c.features.push_back("Mystic Arcanum (8th-level spell), Eldritch Invocations (9 total)");
-        if (lvl >= 17) c.features.push_back("Mystic Arcanum (9th-level spell)");
-        if (lvl >= 18) c.features.push_back("Eldritch Invocations (10 total)");
-        if (lvl >= 20) c.features.push_back("Eldritch Master");
+        c.savingThrowProfs[WIS] = true; c.savingThrowProfs[CHA] = true;
+        classSkillPool = { "Arcana", "Deception", "History", "Intimidation", "Investigation", "Nature", "Religion" };
         break;
     case CharacterClass::Wizard:
-        if (lvl >= 1)  c.features.push_back("Spellcasting, Ritual Adept, Arcane Recovery");
-        if (lvl >= 2)  c.features.push_back("Scholar (Expertise in an academic skill)");
-        if (lvl >= 3)  c.features.push_back("Subclass: " + c.subclass);
-        if (lvl >= 5)  c.features.push_back("Memorize Spell");
-        if (lvl >= 18) c.features.push_back("Spell Mastery");
-        if (lvl >= 20) c.features.push_back("Signature Spells");
+        c.savingThrowProfs[INT] = true; c.savingThrowProfs[WIS] = true;
+        classSkillPool = { "Arcana", "History", "Insight", "Investigation", "Medicine", "Religion" };
         break;
     }
-    std::sort(c.features.begin(), c.features.end());
-}
-template <typename T>
-std::vector<T> pickRandomItems(std::vector<T> pool, size_t count, std::mt19937& rng) {
-    if (pool.empty() || count == 0) return {};
-    std::shuffle(pool.begin(), pool.end(), rng);
-    if (count < pool.size()) {
-        pool.resize(count);
+    if (c.charClass == CharacterClass::Monk && c.level >= 14) {
+        c.savingThrowProfs.fill(true);
     }
-    return pool;
-}
-void applyOriginFeatEffects(Character& c) {
-    int profBonus = CombatSystem::getProficiencyBonus(c.level);
-    c.initiativeBonus = getModifier(c.scores.at(DEX));
-    for (OriginFeat feat : c.originFeats) {
-        if (feat == OriginFeat::Tough) {
-            c.hp += (2 * c.level);
+    if (c.charClass == CharacterClass::Rogue && c.level >= 15) {
+        c.savingThrowProfs[WIS] = true;
+        c.savingThrowProfs[CHA] = true;
+    }
+    c.skillProfs = pickRandomItems(classSkillPool, skillCount, rng);
+    std::vector<std::string> bgSkills;
+    switch (c.background) {
+    case CharacterBackground::Acolyte:  bgSkills = { "Insight", "Religion" }; break;
+    case CharacterBackground::Criminal: bgSkills = { "Sleight of Hand", "Stealth" }; break;
+    case CharacterBackground::Guard:    bgSkills = { "Athletics", "Perception" }; break;
+    case CharacterBackground::Guide:    bgSkills = { "Stealth", "Survival" }; break;
+    case CharacterBackground::Sage:     bgSkills = { "Arcana", "History" }; break;
+    case CharacterBackground::Soldier:  bgSkills = { "Athletics", "Intimidation" }; break;
+    }
+    for (const auto& sk : bgSkills) {
+        if (std::find(c.skillProfs.begin(), c.skillProfs.end(), sk) == c.skillProfs.end()) {
+            c.skillProfs.push_back(sk);
         }
-        else if (feat == OriginFeat::Alert) {
+    }
+    std::sort(c.skillProfs.begin(), c.skillProfs.end());
+    applyExpertise(c);
+}
+// Applies immediate combat & stat bonuses from Origin Feats
+void applyOriginFeatEffects(Character& c) {
+    int totalLvl = c.level + (c.isMulticlass ? c.secondLevel : 0);
+    int profBonus = CombatSystem::getProficiencyBonus(totalLvl);
+    c.initiativeBonus = getModifier(c.scores.at(DEX));
+
+    for (OriginFeat feat : c.originFeats) {
+        if (feat == OriginFeat::Alert) {
             c.initiativeBonus += profBonus;
         }
         else if (feat == OriginFeat::MagicInitiate) {
-            if (c.spellcastingAbility == SpellAbility::NONE) {
-                c.spellcastingAbility = (c.background == CharacterBackground::Sage) ? SpellAbility::INT : SpellAbility::WIS;
-            }
             c.preparedSpells.push_back({ "Guidance (Magic Initiate)", 0, ActionEconomy::Action,   false, SpellAbility::NONE, "", "Utility", true });
             c.preparedSpells.push_back({ "Shield (Magic Initiate)",   1, ActionEconomy::Reaction, false, SpellAbility::NONE, "", "+5 AC",   false });
         }
+        else if (feat == OriginFeat::Tough) {
+            c.hp += (2 * totalLvl);
+        }
     }
 }
+
+// Applies 2024 Background ability score bonuses (+2 / +1, max 20) and grants Origin Feats
+void applyBackgroundAndFeats(Character& c) {
+    c.originFeats.clear();
+    OriginFeat bgFeat = OriginFeat::Tough;
+
+    switch (c.background) {
+    case CharacterBackground::Acolyte:
+        c.scores[WIS] = std::min(20, c.scores[WIS] + 2);
+        c.scores[INT] = std::min(20, c.scores[INT] + 1);
+        bgFeat = OriginFeat::MagicInitiate;
+        break;
+    case CharacterBackground::Criminal:
+        c.scores[DEX] = std::min(20, c.scores[DEX] + 2);
+        c.scores[CON] = std::min(20, c.scores[CON] + 1);
+        bgFeat = OriginFeat::Alert;
+        break;
+    case CharacterBackground::Guard:
+        c.scores[STR] = std::min(20, c.scores[STR] + 2);
+        c.scores[WIS] = std::min(20, c.scores[WIS] + 1);
+        bgFeat = OriginFeat::Alert;
+        break;
+    case CharacterBackground::Guide:
+        c.scores[DEX] = std::min(20, c.scores[DEX] + 2);
+        c.scores[WIS] = std::min(20, c.scores[WIS] + 1);
+        bgFeat = OriginFeat::MagicInitiate;
+        break;
+    case CharacterBackground::Sage:
+        c.scores[INT] = std::min(20, c.scores[INT] + 2);
+        c.scores[CON] = std::min(20, c.scores[CON] + 1);
+        bgFeat = OriginFeat::MagicInitiate;
+        break;
+    case CharacterBackground::Soldier:
+        c.scores[STR] = std::min(20, c.scores[STR] + 2);
+        c.scores[CON] = std::min(20, c.scores[CON] + 1);
+        bgFeat = OriginFeat::SavageAttacker;
+        break;
+    }
+
+    c.originFeats.push_back(bgFeat);
+
+    if (c.race == CharacterRace::Human) {
+        c.originFeats.push_back(chooseExtraOriginFeat(bgFeat));
+    }
+}
+
+// Populates cantrips and unlocked leveled spells to the character's class and spell slots
 void refreshClassSpells(Character& c, std::mt19937& rng) {
     c.preparedSpells.clear();
-    if (c.spellcastingAbility == SpellAbility::NONE) return;
+
     int maxSlotLevel = 0;
     for (int i = 8; i >= 0; --i) {
         if (c.spellSlots[i] > 0) {
@@ -996,8 +1200,12 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
             break;
         }
     }
+
+    if (maxSlotLevel == 0) return;
+
     std::vector<Spell> cantripPool;
     std::vector<Spell> leveledPool;
+
     switch (c.charClass) {
     case CharacterClass::Bard:
         cantripPool = {
@@ -1006,36 +1214,35 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
         { "Thunderclap",     0, ActionEconomy::Action, false, SpellAbility::CON,  "1d6", "Thunder", false }
         };
         leveledPool = {
-        { "Dissonant Whispers",        1, ActionEconomy::Action, false, SpellAbility::WIS,  "3d6",  "Psychic", false },
-        { "Thunderwave",               1, ActionEconomy::Action, false, SpellAbility::CON,  "2d8",  "Thunder", false },
-        { "Shatter",                   2, ActionEconomy::Action, false, SpellAbility::CON,  "3d8",  "Thunder", false },
-        { "Hold Person",               2, ActionEconomy::Action, false, SpellAbility::WIS,  "",     "Control", true },
-        { "Hypnotic Pattern",          3, ActionEconomy::Action, false, SpellAbility::WIS,  "",     "Control", true },
-        { "Dimension Door",            4, ActionEconomy::Action, false, SpellAbility::NONE, "",     "Utility", false },
-        { "Synaptic Static",           5, ActionEconomy::Action, false, SpellAbility::INT,  "8d6",  "Psychic", false },
-        { "Otto's Irresistible Dance", 6, ActionEconomy::Action, false, SpellAbility::WIS,  "",     "Control", true },
-        { "Forcecage",                 7, ActionEconomy::Action, false, SpellAbility::CHA,  "",     "Control", true },
-        { "Dominate Monster",          8, ActionEconomy::Action, false, SpellAbility::WIS,  "",     "Control", true },
-        { "Power Word Kill",           9, ActionEconomy::Action, false, SpellAbility::NONE, "100",  "Instant", false }
+        { "Dissonant Whispers", 1, ActionEconomy::Action,      false, SpellAbility::WIS,  "3d6",   "Psychic", false },
+        { "Healing Word",       1, ActionEconomy::BonusAction, false, SpellAbility::NONE, "2d4",   "Healing", false },
+        { "Shatter",    2, ActionEconomy::Action,      false, SpellAbility::CON,  "3d8",   "Thunder", false },
+        { "Hypnotic Pattern",   3, ActionEconomy::Action,      false, SpellAbility::WIS,  "",      "Control", true },
+        { "Dimension Door",     4, ActionEconomy::Action,      false, SpellAbility::NONE, "",      "Utility", false },
+        { "Synaptic Static",    5, ActionEconomy::Action,      false, SpellAbility::INT,  "8d6",   "Psychic", false },
+        { "Otto's Irresistible Dance", 6, ActionEconomy::Action, false, SpellAbility::WIS,"",      "Control", true },
+        { "Forcecage",  7, ActionEconomy::Action,      false, SpellAbility::CHA,  "",      "Control", true },
+        { "Power Word Stun",    8, ActionEconomy::Action,      false, SpellAbility::CON,  "",      "Control", false },
+        { "Power Word Heal",    9, ActionEconomy::Action,      false, SpellAbility::NONE, "700",   "Healing", false }
         };
         break;
     case CharacterClass::Cleric:
         cantripPool = {
-        { "Sacred Flame",     0, ActionEconomy::Action, false, SpellAbility::DEX, "1d8", "Radiant",  false },
-        { "Toll the Dead",    0, ActionEconomy::Action, false, SpellAbility::WIS, "1d8", "Necrotic", false },
-        { "Word of Radiance", 0, ActionEconomy::Action, false, SpellAbility::CON, "1d6", "Radiant",  false }
+        { "Sacred Flame",  0, ActionEconomy::Action, false, SpellAbility::DEX, "1d8", "Radiant",  false },
+        { "Toll the Dead", 0, ActionEconomy::Action, false, SpellAbility::WIS, "1d8", "Necrotic", false },
+        { "Word of Radiance", 0, ActionEconomy::Action, false, SpellAbility::CON, "1d6", "Radiant", false }
         };
         leveledPool = {
-        { "Guiding Bolt",     1, ActionEconomy::Action,      true,  SpellAbility::NONE, "4d6",  "Radiant",  false },
-        { "Healing Word",     1, ActionEconomy::BonusAction, false, SpellAbility::NONE, "2d4",  "Healing",  false },
-        { "Spiritual Weapon", 2, ActionEconomy::BonusAction, true,  SpellAbility::NONE, "1d8",  "Force",    true },
-        { "Spirit Guardians", 3, ActionEconomy::Action,      false, SpellAbility::WIS,  "3d8",  "Radiant",  true },
-        { "Banishment",       4, ActionEconomy::Action,      false, SpellAbility::CHA,  "",     "Control",  true },
-        { "Flame Strike",     5, ActionEconomy::Action,      false, SpellAbility::DEX,  "10d6", "Fire",     false },
-        { "Heal",             6, ActionEconomy::Action,      false, SpellAbility::NONE, "70",   "Healing",  false },
-        { "Fire Storm",       7, ActionEconomy::Action,      false, SpellAbility::DEX,  "7d10", "Fire",     false },
-        { "Sunburst",         8, ActionEconomy::Action,      false, SpellAbility::CON,  "12d6", "Radiant",  false },
-        { "Mass Heal",        9, ActionEconomy::Action,      false, SpellAbility::NONE, "700",  "Healing",  false }
+        { "Guiding Bolt",      1, ActionEconomy::Action,      true,  SpellAbility::NONE, "4d6",  "Radiant", false },
+        { "Cure Wounds",       1, ActionEconomy::Action,      false, SpellAbility::NONE, "2d8",  "Healing", false },
+        { "Spiritual Weapon",  2, ActionEconomy::BonusAction, true,  SpellAbility::NONE, "1d8",  "Force",   true },
+        { "Spirit Guardians",  3, ActionEconomy::Action,      false, SpellAbility::WIS,  "3d8",  "Radiant", true },
+        { "Banishment",4, ActionEconomy::Action,      false, SpellAbility::CHA,  "",     "Control", true },
+        { "Flame Strike",      5, ActionEconomy::Action,      false, SpellAbility::DEX,  "10d6", "Fire",    false },
+        { "Heal",      6, ActionEconomy::Action,      false, SpellAbility::NONE, "70",   "Healing", false },
+        { "Fire Storm",7, ActionEconomy::Action,      false, SpellAbility::DEX,  "7d10", "Fire",    false },
+        { "Sunburst",  8, ActionEconomy::Action,      false, SpellAbility::CON,  "12d6", "Radiant", false },
+        { "Mass Heal", 9, ActionEconomy::Action,      false, SpellAbility::NONE, "700",  "Healing", false }
         };
         break;
     case CharacterClass::Druid:
@@ -1046,43 +1253,41 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
         , true, SpellAbility::NONE, "1d12", "Poison",  false }
         };
         leveledPool = {
-        { "Ice Knife",       1, ActionEconomy::Action, true,  SpellAbility::NONE, "1d10", "Piercing",  false },
-        { "Cure Wounds",     1, ActionEconomy::Action, false, SpellAbility::NONE, "2d8",  "Healing",   false },
-        { "Moonbeam",        2, ActionEconomy::Action, false, SpellAbility::CON,  "2d10", "Radiant",   true },
-        { "Call Lightning",  3, ActionEconomy::Action, false, SpellAbility::DEX,  "3d10", "Lightning", true },
-        { "Wall of Fire",    4, ActionEconomy::Action, false, SpellAbility::DEX,  "5d8",  "Fire",      true },
-        { "Cone of Cold",    5, ActionEconomy::Action, false, SpellAbility::CON,  "8d8",  "Cold",      false },
-        { "Sunbeam",         6, ActionEconomy::Action, false, SpellAbility::CON,  "6d8",  "Radiant",   true },
-        { "Reverse Gravity", 7, ActionEconomy::Action, false, SpellAbility::DEX,  "",     "Control",   true },
-        { "Sunburst",        8, ActionEconomy::Action, false, SpellAbility::CON,  "12d6", "Radiant",   false },
-        { "Shapechange",     9, ActionEconomy::Action, false, SpellAbility::NONE, "",     "Buff",      true }
+        { "Thunderwave",       1, ActionEconomy::Action,      false, SpellAbility::CON,  "2d8",  "Thunder", false },
+        { "Entangle",  1, ActionEconomy::Action,      false, SpellAbility::STR,  "",     "Control", true },
+        { "Moonbeam",  2, ActionEconomy::Action,      false, SpellAbility::CON,  "2d10", "Radiant", true },
+        { "Call Lightning",    3, ActionEconomy::Action,      false, SpellAbility::DEX,  "3d10", "Lightning",true },
+        { "Ice Storm", 4, ActionEconomy::Action,      false, SpellAbility::DEX,  "2d8+4d6","Bludgeoning",false },
+        { "Wall of Stone",     5, ActionEconomy::Action,      false, SpellAbility::DEX,  "",     "Control", true },
+        { "Sunbeam",   6, ActionEconomy::Action,      false, SpellAbility::CON,  "6d8",  "Radiant", true },
+        { "Reverse Gravity",   7, ActionEconomy::Action,      false, SpellAbility::DEX,  "",     "Control", true },
+        { "Incendiary Cloud",  8, ActionEconomy::Action,      false, SpellAbility::DEX,  "10d8", "Fire",    true },
+        { "Shapechange",       9, ActionEconomy::Action,      false, SpellAbility::NONE, "",     "Buff",    true }
         };
         break;
     case CharacterClass::Paladin:
         leveledPool = {
-        { "Divine Smite",     1, ActionEconomy::BonusAction, false, SpellAbility::NONE, "2d8",  "Radiant", false },
-        { "Searing Smite",    1, ActionEconomy::BonusAction, false, SpellAbility::NONE, "1d6",  "Fire",    true },
-        { "Shining Smite",    2, ActionEconomy::BonusAction, false, SpellAbility::NONE, "2d6",  "Radiant", true },
-        { "Blinding Smite",   3, ActionEconomy::BonusAction, false, SpellAbility::NONE, "3d8",  "Radiant", true },
-        { "Staggering Smite", 4, ActionEconomy::BonusAction, false, SpellAbility::WIS,  "4d6",  "Psychic", false },
-        { "Banishing Smite",  5, ActionEconomy::BonusAction, false, SpellAbility::NONE, "5d10", "Force",   true }
+        { "Divine Smite",      1, ActionEconomy::BonusAction, false, SpellAbility::NONE, "2d8",  "Radiant", false },
+        { "Bless",     1, ActionEconomy::Action,      false, SpellAbility::NONE, "",     "Buff",    true },
+        { "Shining Smite",     2, ActionEconomy::BonusAction, false, SpellAbility::NONE, "2d6",  "Radiant", true },
+        { "Blinding Smite",    3, ActionEconomy::BonusAction, false, SpellAbility::CON,  "3d8",  "Radiant", false },
+        { "Banishing Smite",   5, ActionEconomy::BonusAction, false, SpellAbility::NONE, "5d10", "Force",   true }
         };
         break;
     case CharacterClass::Ranger:
         leveledPool = {
-        { "Hunter's Mark",    1, ActionEconomy::BonusAction, false, SpellAbility::NONE, "1d6", "Force",       true },
-        { "Ensnaring Strike", 1, ActionEconomy::BonusAction, false, SpellAbility::STR,  "1d6", "Piercing",    true },
-        { "Spike Growth",     2, ActionEconomy::Action,      false, SpellAbility::NONE, "2d4", "Piercing",    true },
-        { "Lightning Arrow",  3, ActionEconomy::BonusAction, false, SpellAbility::DEX,  "4d8", "Lightning",   false },
-        { "Grasping Vine",    4, ActionEconomy::BonusAction, true,  SpellAbility::NONE, "4d8", "Bludgeoning", true },
-        { "Swift Quiver",     5, ActionEconomy::BonusAction, false, SpellAbility::NONE, "",    "Buff",        true }
+        { "Hunter's Mark",     1, ActionEconomy::BonusAction, false, SpellAbility::NONE, "1d6",  "Force",   true },
+        { "Ensnaring Strike",  1, ActionEconomy::BonusAction, false, SpellAbility::STR,  "1d6",  "Piercing",true },
+        { "Spike Growth",      2, ActionEconomy::Action,      false, SpellAbility::NONE, "2d4",  "Piercing",true },
+        { "Lightning Arrow",   3, ActionEconomy::BonusAction, false, SpellAbility::DEX,  "4d8",  "Lightning",false },
+        { "Swift Quiver",      5, ActionEconomy::BonusAction, false, SpellAbility::NONE, "",     "Buff",    true }
         };
         break;
     case CharacterClass::Sorcerer:
         cantripPool = {
-        { "Sorcerous Burst", 0, ActionEconomy::Action, true, SpellAbility::NONE, "1d8",  "Elemental", false },
-        { "Fire Bolt",       0, ActionEconomy::Action, true, SpellAbility::NONE, "1d10", "Fire",      false },
-        { "Ray of Frost",    0, ActionEconomy::Action, true, SpellAbility::NONE, "1d8",  "Cold",      false }
+        { "Sorcerous Burst", 0, ActionEconomy::Action, true,  SpellAbility::NONE, "1d8",  "Elemental", false },
+        { "Fire Bolt",       0, ActionEconomy::Action, true,  SpellAbility::NONE, "1d10", "Fire",      false },
+        { "Mind Sliver",     0, ActionEconomy::Action, false, SpellAbility::INT,  "1d6",  "Psychic",   false }
         };
         leveledPool = {
         { "Chromatic Orb",    1, ActionEconomy::Action, true,  SpellAbility::NONE, "3d8",     "Elemental",   false },
@@ -1104,17 +1309,17 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
         { "Chill Touch",    0, ActionEconomy::Action, true,  SpellAbility::NONE, "1d10", "Necrotic", false }
         };
         leveledPool = {
-        { "Hex",             1, ActionEconomy::BonusAction, false, SpellAbility::NONE, "1d6",  "Necrotic", true },
+        { "Hex",     1, ActionEconomy::BonusAction, false, SpellAbility::NONE, "1d6",  "Necrotic", true },
         { "Hellish Rebuke",  1, ActionEconomy::Reaction,    false, SpellAbility::DEX,  "2d10", "Fire",     false },
-        { "Darkness",        2, ActionEconomy::Action,      false, SpellAbility::NONE, "",     "Control",  true },
+        { "Darkness",2, ActionEconomy::Action,      false, SpellAbility::NONE, "",     "Control",  true },
         { "Hunger of Hadar", 3, ActionEconomy::Action,      false, SpellAbility::DEX,  "2d6",  "Cold",     true },
         { "Shadow of Moil",  4, ActionEconomy::Action,      false, SpellAbility::NONE, "2d8",  "Necrotic", true },
         { "Synaptic Static", 5, ActionEconomy::Action,      false, SpellAbility::INT,  "8d6",  "Psychic",  false }
         };
-        if (c.level >= 11) leveledPool.push_back({ "Soul Cage (Arcanum)",          6, ActionEconomy::Reaction, false, SpellAbility::NONE, "",    "Utility", false });
-        if (c.level >= 13) leveledPool.push_back({ "Forcecage (Arcanum)",          7, ActionEconomy::Action,   false, SpellAbility::CHA,  "",    "Control", true });
+        if (c.level >= 11) leveledPool.push_back({ "Soul Cage (Arcanum)",  6, ActionEconomy::Reaction, false, SpellAbility::NONE, "",    "Utility", false });
+        if (c.level >= 13) leveledPool.push_back({ "Forcecage (Arcanum)",  7, ActionEconomy::Action,   false, SpellAbility::CHA,  "",    "Control", true });
         if (c.level >= 15) leveledPool.push_back({ "Maddening Darkness (Arcanum)", 8, ActionEconomy::Action,   false, SpellAbility::WIS,  "8d8", "Psychic", true });
-        if (c.level >= 17) leveledPool.push_back({ "Foresight (Arcanum)",          9, ActionEconomy::Action,   false, SpellAbility::NONE, "",    "Buff",    false });
+        if (c.level >= 17) leveledPool.push_back({ "Foresight (Arcanum)",  9, ActionEconomy::Action,   false, SpellAbility::NONE, "",    "Buff",    false });
         break;
     case CharacterClass::Wizard:
     default:
@@ -1124,16 +1329,16 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
         { "Mind Sliver",  0, ActionEconomy::Action, false, SpellAbility::INT,  "1d6",  "Psychic", false }
         };
         leveledPool = {
-        { "Magic Missile",        1, ActionEconomy::Action,      false, SpellAbility::NONE, "3d4+3",   "Force",     false },
-        { "Chromatic Orb",        1, ActionEconomy::Action,      true,  SpellAbility::NONE, "3d8",     "Elemental", false },
-        { "Misty Step",           2, ActionEconomy::BonusAction, false, SpellAbility::NONE, "",        "Utility",   false },
-        { "Fireball",             3, ActionEconomy::Action,      false, SpellAbility::DEX,  "8d6",     "Fire",      false },
-        { "Greater Invisibility", 4, ActionEconomy::Action,      false, SpellAbility::NONE, "",        "Buff",      true },
-        { "Wall of Force",        5, ActionEconomy::Action,      false, SpellAbility::NONE, "",        "Control",   true },
-        { "Disintegrate",         6, ActionEconomy::Action,      false, SpellAbility::DEX,  "10d6+40", "Force",     false },
-        { "Teleport",             7, ActionEconomy::Action,      false, SpellAbility::NONE, "",        "Utility",   false },
-        { "Maze",                 8, ActionEconomy::Action,      false, SpellAbility::INT,  "",        "Control",   true },
-        { "Wish",                 9, ActionEconomy::Action,      false, SpellAbility::NONE, "",        "Reality",   false }
+        { "Magic Missile",1, ActionEconomy::Action,      false, SpellAbility::NONE, "3d4+3",   "Force",     false },
+        { "Chromatic Orb",1, ActionEconomy::Action,      true,  SpellAbility::NONE, "3d8",     "Elemental", false },
+        { "Misty Step",   2, ActionEconomy::BonusAction, false, SpellAbility::NONE, "","Utility",   false },
+        { "Fireball",     3, ActionEconomy::Action,      false, SpellAbility::DEX,  "8d6",     "Fire",      false },
+        { "Greater Invisibility", 4, ActionEconomy::Action,      false, SpellAbility::NONE, "","Buff",      true },
+        { "Wall of Force",5, ActionEconomy::Action,      false, SpellAbility::NONE, "","Control",   true },
+        { "Disintegrate", 6, ActionEconomy::Action,      false, SpellAbility::DEX,  "10d6+40", "Force",     false },
+        { "Teleport",     7, ActionEconomy::Action,      false, SpellAbility::NONE, "","Utility",   false },
+        { "Maze", 8, ActionEconomy::Action,      false, SpellAbility::INT,  "","Control",   true },
+        { "Wish", 9, ActionEconomy::Action,      false, SpellAbility::NONE, "","Reality",   false }
         };
         break;
     }
@@ -1477,9 +1682,12 @@ static void writeSheet(std::ostream& out, const Character& c) {
         out << "\n";
     }
 }
+
+// Prints the character sheet to console window
 void printSheet(const Character& c) {
     writeSheet(std::cout, c);
 }
+// Exports the character sheet to a "_Sheet.txt" file 
 void saveSheetToFile(const Character& c) {
     std::string filename = (c.name.empty() ? "character" : c.name) + "_sheet.txt";
     std::ofstream file(filename);
