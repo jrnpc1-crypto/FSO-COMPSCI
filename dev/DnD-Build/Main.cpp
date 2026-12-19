@@ -4,11 +4,15 @@
 #include "ItemDatabase.h"
 #include "Race.h"
 #include "SpellDatabase.h"
+#include <filesystem>
 #include <iostream>
 #include <random>
 #include <string>
+#include <vector>
 
-// Interactive multi-step editor loop for loaded ".sav" characters
+namespace fs = std::filesystem;
+
+// Interactive multi-step editor loop for loaded or newly created characters
 void runCharacterEditorLoop(Character& hero, std::mt19937& rng) {
     while (true) {
         std::cout << "\n========================================================\n";
@@ -141,36 +145,117 @@ void runCharacterEditorLoop(Character& hero, std::mt19937& rng) {
     }
 }
 
+// Scans the current folder for ".sav" files and lets the user pick one (or type a filename)
+bool promptAndLoadSaveFile(Character& hero, std::mt19937& rng) {
+    std::vector<std::string> savFiles;
+    for (const auto& entry : fs::directory_iterator(fs::current_path())) {
+        if (entry.is_regular_file() && entry.path().extension() == ".sav") {
+            savFiles.push_back(entry.path().filename().string());
+        }
+    }
+
+    std::string chosenFile;
+    if (!savFiles.empty()) {
+        std::cout << "\n--- Available Saved Characters (.sav) ---\n";
+        for (size_t i = 0; i < savFiles.size(); ++i) {
+            std::cout << " " << (i + 1) << ". " << savFiles[i] << "\n";
+        }
+        std::cout << " " << (savFiles.size() + 1) << ". Enter custom filename\n";
+        std::cout << " 0. Cancel\n";
+
+        int pick = InputHelper::getValidatedInt(
+            "Select a save file (0-" + std::to_string(savFiles.size() + 1) + "): ",
+            0, static_cast<int>(savFiles.size() + 1)
+        );
+        if (pick == 0) return false;
+        if (pick <= static_cast<int>(savFiles.size())) {
+            chosenFile = savFiles[pick - 1];
+        }
+    }
+
+    if (chosenFile.empty()) {
+        std::cout << "\nEnter .sav filename (e.g., Aelar.sav): ";
+        std::getline(std::cin, chosenFile);
+        if (chosenFile.empty()) return false;
+        if (chosenFile.find(".sav") == std::string::npos) {
+            chosenFile += ".sav";
+        }
+    }
+
+    if (loadCharacterData(chosenFile, hero, rng)) {
+        std::cout << "Successfully loaded " << hero.name << " from " << chosenFile << "!\n";
+        return true;
+    }
+
+    std::cout << "Error: Could not open or load '" << chosenFile << "'.\n";
+    return false;
+}
+
 int main() {
     std::random_device rd;
     std::mt19937 rng(rd());
 
-    std::string name;
-    std::cout << "Enter character name: ";
-    std::getline(std::cin, name);
+    while (true) {
+        std::cout << "\n========================================================\n";
+        std::cout << "         D&D 5e (2024) CHARACTER BUILDER\n";
+        std::cout << "========================================================\n";
+        std::cout << "  1. Create Custom Character\n";
+        std::cout << "  2. Quick Random Character (Choose Class Only)\n";
+        std::cout << "  3. Load & Edit Saved Character (.sav)\n";
+        std::cout << "  4. Exit\n";
 
-    CharacterRace selectedRace = chooseRace();
-    CharacterClass selectedClass = chooseClass();
-    std::string selectedSubclass = chooseSubclass(selectedClass);
-    CharacterBackground selectedBg = chooseBackground();
-    int selectedLevel = chooseLevel();
+        int startChoice = InputHelper::getValidatedInt("Enter choice (1-4): ", 1, 4);
+        if (startChoice == 4) {
+            std::cout << "Goodbye!\n";
+            break;
+        }
 
-    bool equipShield = false;
-    ArmorType selectedArmor = chooseArmor(equipShield);
+        Character hero;
+        if (startChoice == 1) {
+            std::string name;
+            std::cout << "Enter character name: ";
+            std::getline(std::cin, name);
 
-    Character hero = createCharacter(
-        name, selectedRace, selectedClass, selectedSubclass, selectedBg, selectedLevel, selectedArmor, equipShield, rng
-    );
+            CharacterRace selectedRace = chooseRace();
+            CharacterClass selectedClass = chooseClass();
+            std::string selectedSubclass = chooseSubclass(selectedClass);
+            CharacterBackground selectedBg = chooseBackground();
+            int selectedLevel = chooseLevel();
 
-    printSheet(hero);
+            bool equipShield = false;
+            ArmorType selectedArmor = chooseArmor(equipShield);
 
-    char saveChoice = 'y';
-    std::cout << "\nSave character sheet to a printable .txt file? (y/n): ";
-    std::cin >> saveChoice;
-
-    if (saveChoice == 'y' || saveChoice == 'Y') {
-        saveSheetToFile(hero);
+            hero = createCharacter(
+                name, selectedRace, selectedClass, selectedSubclass, selectedBg, selectedLevel, selectedArmor, equipShield, rng
+            );
+        }
+        else if (startChoice == 2) {
+            CharacterClass selectedClass = chooseClass();
+            hero = createQuickRandomCharacter(selectedClass, rng);
+        }
+        else if (startChoice == 3) {
+            if (!promptAndLoadSaveFile(hero, rng)) {
+                continue;
+            }
+            printSheet(hero);
+            runCharacterEditorLoop(hero, rng);
+        }
+        printSheet(hero);
+        char saveChoice = 'y';
+        std::cout << "\nSave character sheet (.txt) and save data (.sav)? (y/n): ";
+        std::cin >> saveChoice;
+        std::cin.ignore((std::numeric_limits<std::streamsize>::max)(), '\n');
+        if (saveChoice == 'y' || saveChoice == 'Y') {
+            saveSheetToFile(hero);
+            // Verify that the .sav file was created on disk
+            std::string expectedSav = hero.name.empty() ? "CharacterSheet.sav" : (hero.name + ".sav");
+            if (fs::exists(expectedSav)) {
+                std::cout << "[Verified] Save file created: " << fs::absolute(expectedSav).string() << "\n";
+            }
+            else {
+                std::cout << "[Warning] Could not verify save file: " << expectedSav << "\n";
+            }
+        }
     }
-
     return 0;
 }
