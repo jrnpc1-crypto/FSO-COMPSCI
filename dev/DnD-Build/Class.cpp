@@ -5,16 +5,11 @@
 #include "SpellDatabase.h"
 #include <algorithm>
 #include <cmath>
-#include <fstream>
 #include <functional>
 #include <iomanip>
 #include <iostream>
-#include <limits>
 #include <numeric>
-#include <sstream>
-#include <iomanip>
 
-// Rolls four 6-sided dice and sums the highest three (standard DnD ability score roll)
 int roll4d6DropLowest(std::mt19937& rng) {
     std::uniform_int_distribution<int> d6(1, 6);
     std::array<int, 4> rolls{};
@@ -25,27 +20,17 @@ int roll4d6DropLowest(std::mt19937& rng) {
     return std::accumulate(rolls.begin() + 1, rolls.end(), 0);
 }
 
-// Converts ability score (e.g., 14) into its modifier (e.g., +2)
 int getModifier(int score) {
     return static_cast<int>(std::floor((score - 10) / 2.0));
 }
 
 std::string getClassName(CharacterClass cClass) {
-    switch (cClass) {
-    case CharacterClass::Barbarian: return "Barbarian";
-    case CharacterClass::Bard:      return "Bard";
-    case CharacterClass::Cleric:    return "Cleric";
-    case CharacterClass::Druid:     return "Druid";
-    case CharacterClass::Fighter:   return "Fighter";
-    case CharacterClass::Monk:      return "Monk";
-    case CharacterClass::Paladin:   return "Paladin";
-    case CharacterClass::Ranger:    return "Ranger";
-    case CharacterClass::Rogue:     return "Rogue";
-    case CharacterClass::Sorcerer:  return "Sorcerer";
-    case CharacterClass::Warlock:   return "Warlock";
-    case CharacterClass::Wizard:    return "Wizard";
-    default:return "Unknown";
-    }
+    static const std::array<std::string, 12> names = {
+        "Barbarian", "Bard", "Cleric", "Druid", "Fighter", "Monk",
+        "Paladin", "Ranger", "Rogue", "Sorcerer", "Warlock", "Wizard"
+    };
+    int idx = static_cast<int>(cClass) - 1;
+    return (idx >= 0 && idx < 12) ? names[idx] : "Unknown";
 }
 
 std::array<std::string, 5> getClassAsciiArt(CharacterClass cClass) {
@@ -158,21 +143,14 @@ std::array<std::string, 5> getClassAsciiArt(CharacterClass cClass) {
 }
 
 std::string getArmorName(ArmorType armor) {
-    switch (armor) {
-    case ArmorType::Unarmored:      return "Unarmored";
-    case ArmorType::Leather:return "Leather Armor (Light)";
-    case ArmorType::StuddedLeather: return "Studded Leather Armor (Light)";
-    case ArmorType::Hide:   return "Hide Armor (Medium)";
-    case ArmorType::ChainShirt:     return "Chain Shirt (Medium)";
-    case ArmorType::ScaleMail:      return "Scale Mail (Medium)";
-    case ArmorType::Breastplate:    return "Breastplate (Medium)";
-    case ArmorType::HalfPlate:      return "Half Plate (Medium)";
-    case ArmorType::RingMail:       return "Ring Mail (Heavy)";
-    case ArmorType::ChainMail:      return "Chain Mail (Heavy)";
-    case ArmorType::Splint: return "Splint Armor (Heavy)";
-    case ArmorType::Plate:  return "Plate Armor (Heavy)";
-    default:return "Unarmored";
-    }
+    static const std::array<std::string, 12> names = {
+        "Unarmored", "Leather Armor (Light)", "Studded Leather Armor (Light)",
+        "Hide Armor (Medium)", "Chain Shirt (Medium)", "Scale Mail (Medium)",
+        "Breastplate (Medium)", "Half Plate (Medium)", "Ring Mail (Heavy)",
+        "Chain Mail (Heavy)", "Splint Armor (Heavy)", "Plate Armor (Heavy)"
+    };
+    int idx = static_cast<int>(armor) - 1;
+    return (idx >= 0 && idx < 12) ? names[idx] : "Unarmored";
 }
 
 std::string getBackgroundName(CharacterBackground bg) {
@@ -534,28 +512,24 @@ int calculateAC(const Character& c) {
         bool hasBarb = (c.charClass == CharacterClass::Barbarian || (c.isMulticlass && c.secondClass == CharacterClass::Barbarian));
         bool hasMonk = (c.charClass == CharacterClass::Monk || (c.isMulticlass && c.secondClass == CharacterClass::Monk));
 
-        if (hasBarb) {
-            baseAC = std::max(baseAC, 10 + dexMod + conMod);
-        }
-        if (hasMonk && !c.hasShield) {
-            baseAC = std::max(baseAC, 10 + dexMod + wisMod);
-        }
+        if (hasBarb) baseAC = std::max(baseAC, 10 + dexMod + conMod);
+        if (hasMonk && !c.hasShield) baseAC = std::max(baseAC, 10 + dexMod + wisMod);
         return baseAC + shieldBonus;
     }
 
     switch (c.armor) {
-    case ArmorType::Leather:return 11 + dexMod + shieldBonus;
+    case ArmorType::Leather:        return 11 + dexMod + shieldBonus;
     case ArmorType::StuddedLeather: return 12 + dexMod + shieldBonus;
-    case ArmorType::Hide:   return 12 + std::min(dexMod, 2) + shieldBonus;
+    case ArmorType::Hide:           return 12 + std::min(dexMod, 2) + shieldBonus;
     case ArmorType::ChainShirt:     return 13 + std::min(dexMod, 2) + shieldBonus;
     case ArmorType::ScaleMail:      return 14 + std::min(dexMod, 2) + shieldBonus;
     case ArmorType::Breastplate:    return 14 + std::min(dexMod, 2) + shieldBonus;
     case ArmorType::HalfPlate:      return 15 + std::min(dexMod, 2) + shieldBonus;
     case ArmorType::RingMail:       return 14 + shieldBonus;
     case ArmorType::ChainMail:      return 16 + shieldBonus;
-    case ArmorType::Splint: return 17 + shieldBonus;
-    case ArmorType::Plate:  return 18 + shieldBonus;
-    default:return 10 + dexMod + shieldBonus;
+    case ArmorType::Splint:         return 17 + shieldBonus;
+    case ArmorType::Plate:          return 18 + shieldBonus;
+    default:                        return 10 + dexMod + shieldBonus;
     }
 }
 
@@ -579,16 +553,15 @@ int getEffectiveCasterLevels(CharacterClass cls, const std::string& sub, int cls
     }
 }
 
-// Populates the character's 9 spell slot levels
 void applySpellSlots(Character& c) {
     c.spellSlots.fill(0);
     int lvl = c.level;
     static const std::array<std::array<int, 9>, 20> fullCasterTable = { {
-    { 2,0,0,0,0,0,0,0,0 },{ 3,0,0,0,0,0,0,0,0 },{ 4,2,0,0,0,0,0,0,0 },{ 4,3,0,0,0,0,0,0,0 },
-    { 4,3,2,0,0,0,0,0,0 },{ 4,3,3,0,0,0,0,0,0 },{ 4,3,3,1,0,0,0,0,0 },{ 4,3,3,2,0,0,0,0,0 },
-    { 4,3,3,3,1,0,0,0,0 },{ 4,3,3,3,2,0,0,0,0 },{ 4,3,3,3,2,1,0,0,0 },{ 4,3,3,3,2,1,0,0,0 },
-    { 4,3,3,3,2,1,1,0,0 },{ 4,3,3,3,2,1,1,0,0 },{ 4,3,3,3,2,1,1,1,0 },{ 4,3,3,3,2,1,1,1,0 },
-    { 4,3,3,3,2,1,1,1,1 },{ 4,3,3,3,3,1,1,1,1 },{ 4,3,3,3,3,2,1,1,1 },{ 4,3,3,3,3,2,2,1,1 }
+        { 2,0,0,0,0,0,0,0,0 },{ 3,0,0,0,0,0,0,0,0 },{ 4,2,0,0,0,0,0,0,0 },{ 4,3,0,0,0,0,0,0,0 },
+        { 4,3,2,0,0,0,0,0,0 },{ 4,3,3,0,0,0,0,0,0 },{ 4,3,3,1,0,0,0,0,0 },{ 4,3,3,2,0,0,0,0,0 },
+        { 4,3,3,3,1,0,0,0,0 },{ 4,3,3,3,2,0,0,0,0 },{ 4,3,3,3,2,1,0,0,0 },{ 4,3,3,3,2,1,0,0,0 },
+        { 4,3,3,3,2,1,1,0,0 },{ 4,3,3,3,2,1,1,0,0 },{ 4,3,3,3,2,1,1,1,0 },{ 4,3,3,3,2,1,1,1,0 },
+        { 4,3,3,3,2,1,1,1,1 },{ 4,3,3,3,3,1,1,1,1 },{ 4,3,3,3,3,2,1,1,1 },{ 4,3,3,3,3,2,2,1,1 }
     } };
     static const std::array<std::array<int, 9>, 20> halfCasterTable = { {
     { 2,0,0,0,0,0,0,0,0 },{ 2,0,0,0,0,0,0,0,0 },{ 3,0,0,0,0,0,0,0,0 },{ 3,0,0,0,0,0,0,0,0 },
@@ -954,10 +927,8 @@ void applyProficiencies(Character& c, std::mt19937& rng) {
     }
     std::sort(c.features.begin(), c.features.end());
 }
-//Randomly pick items
 template <typename T>
 std::vector<T> pickRandomItems(std::vector<T> pool, size_t count, std::mt19937& rng) {
-
     if (pool.empty() || count == 0) return {};
     std::shuffle(pool.begin(), pool.end(), rng);
     if (count < pool.size()) {
@@ -1099,9 +1070,7 @@ void applyClassFeatures(Character& c) {
         classSkillPool = { "Arcana", "History", "Insight", "Investigation", "Medicine", "Religion" };
         break;
     }
-    if (c.charClass == CharacterClass::Monk && c.level >= 14) {
-        c.savingThrowProfs.fill(true);
-    }
+    if (c.charClass == CharacterClass::Monk && c.level >= 14) c.savingThrowProfs.fill(true);
     if (c.charClass == CharacterClass::Rogue && c.level >= 15) {
         c.savingThrowProfs[WIS] = true;
         c.savingThrowProfs[CHA] = true;
@@ -1124,12 +1093,10 @@ void applyClassFeatures(Character& c) {
     std::sort(c.skillProfs.begin(), c.skillProfs.end());
     applyExpertise(c);
 }
-// Applies immediate combat & stat bonuses from Origin Feats
 void applyOriginFeatEffects(Character& c) {
     int totalLvl = c.level + (c.isMulticlass ? c.secondLevel : 0);
     int profBonus = CombatSystem::getProficiencyBonus(totalLvl);
     c.initiativeBonus = getModifier(c.scores.at(DEX));
-
     for (OriginFeat feat : c.originFeats) {
         if (feat == OriginFeat::Alert) {
             c.initiativeBonus += profBonus;
@@ -1143,12 +1110,9 @@ void applyOriginFeatEffects(Character& c) {
         }
     }
 }
-
-// Applies 2024 Background ability score bonuses (+2 / +1, max 20) and grants Origin Feats
-void applyBackgroundAndFeats(Character& c) {
+void applyBackgroundAndFeatsImpl(Character& c, bool isInteractive) {
     c.originFeats.clear();
     OriginFeat bgFeat = OriginFeat::Tough;
-
     switch (c.background) {
     case CharacterBackground::Acolyte:
         c.scores[WIS] = std::min(20, c.scores[WIS] + 2);
@@ -1181,18 +1145,21 @@ void applyBackgroundAndFeats(Character& c) {
         bgFeat = OriginFeat::SavageAttacker;
         break;
     }
-
     c.originFeats.push_back(bgFeat);
-
     if (c.race == CharacterRace::Human) {
-        c.originFeats.push_back(chooseExtraOriginFeat(bgFeat));
+        if (isInteractive) {
+            c.originFeats.push_back(chooseExtraOriginFeat(bgFeat));
+        }
+        else {
+            c.originFeats.push_back(bgFeat == OriginFeat::Tough ? OriginFeat::Alert : OriginFeat::Tough);
+        }
     }
 }
-
-// Populates cantrips and unlocked leveled spells to the character's class and spell slots
+void applyBackgroundAndFeats(Character& c) {
+    applyBackgroundAndFeatsImpl(c, true);
+}
 void refreshClassSpells(Character& c, std::mt19937& rng) {
     c.preparedSpells.clear();
-
     int maxSlotLevel = 0;
     for (int i = 8; i >= 0; --i) {
         if (c.spellSlots[i] > 0) {
@@ -1200,12 +1167,9 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
             break;
         }
     }
-
     if (maxSlotLevel == 0) return;
-
     std::vector<Spell> cantripPool;
     std::vector<Spell> leveledPool;
-
     switch (c.charClass) {
     case CharacterClass::Bard:
         cantripPool = {
@@ -1214,35 +1178,35 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
         { "Thunderclap",     0, ActionEconomy::Action, false, SpellAbility::CON,  "1d6", "Thunder", false }
         };
         leveledPool = {
-        { "Dissonant Whispers", 1, ActionEconomy::Action,      false, SpellAbility::WIS,  "3d6",   "Psychic", false },
-        { "Healing Word",       1, ActionEconomy::BonusAction, false, SpellAbility::NONE, "2d4",   "Healing", false },
-        { "Shatter",    2, ActionEconomy::Action,      false, SpellAbility::CON,  "3d8",   "Thunder", false },
-        { "Hypnotic Pattern",   3, ActionEconomy::Action,      false, SpellAbility::WIS,  "",      "Control", true },
-        { "Dimension Door",     4, ActionEconomy::Action,      false, SpellAbility::NONE, "",      "Utility", false },
-        { "Synaptic Static",    5, ActionEconomy::Action,      false, SpellAbility::INT,  "8d6",   "Psychic", false },
-        { "Otto's Irresistible Dance", 6, ActionEconomy::Action, false, SpellAbility::WIS,"",      "Control", true },
-        { "Forcecage",  7, ActionEconomy::Action,      false, SpellAbility::CHA,  "",      "Control", true },
-        { "Power Word Stun",    8, ActionEconomy::Action,      false, SpellAbility::CON,  "",      "Control", false },
-        { "Power Word Heal",    9, ActionEconomy::Action,      false, SpellAbility::NONE, "700",   "Healing", false }
+        { "Dissonant Whispers",        1, ActionEconomy::Action,      false, SpellAbility::WIS,  "3d6", "Psychic", false },
+        { "Healing Word",              1, ActionEconomy::BonusAction, false, SpellAbility::NONE, "2d4", "Healing", false },
+        { "Shatter",                   2, ActionEconomy::Action,      false, SpellAbility::CON,  "3d8", "Thunder", false },
+        { "Hypnotic Pattern",          3, ActionEconomy::Action,      false, SpellAbility::WIS,  "",    "Control", true },
+        { "Dimension Door",            4, ActionEconomy::Action,      false, SpellAbility::NONE, "",    "Utility", false },
+        { "Synaptic Static",           5, ActionEconomy::Action,      false, SpellAbility::INT,  "8d6", "Psychic", false },
+        { "Otto's Irresistible Dance", 6, ActionEconomy::Action,      false, SpellAbility::WIS,  "",    "Control", true },
+        { "Forcecage",                 7, ActionEconomy::Action,      false, SpellAbility::CHA,  "",    "Control", true },
+        { "Power Word Stun",           8, ActionEconomy::Action,      false, SpellAbility::CON,  "",    "Control", false },
+        { "Power Word Heal",           9, ActionEconomy::Action,      false, SpellAbility::NONE, "700", "Healing", false }
         };
         break;
     case CharacterClass::Cleric:
         cantripPool = {
-        { "Sacred Flame",  0, ActionEconomy::Action, false, SpellAbility::DEX, "1d8", "Radiant",  false },
-        { "Toll the Dead", 0, ActionEconomy::Action, false, SpellAbility::WIS, "1d8", "Necrotic", false },
-        { "Word of Radiance", 0, ActionEconomy::Action, false, SpellAbility::CON, "1d6", "Radiant", false }
+        { "Sacred Flame",     0, ActionEconomy::Action, false, SpellAbility::DEX, "1d8", "Radiant",  false },
+        { "Toll the Dead",    0, ActionEconomy::Action, false, SpellAbility::WIS, "1d8", "Necrotic", false },
+        { "Word of Radiance", 0, ActionEconomy::Action, false, SpellAbility::CON, "1d6", "Radiant",  false }
         };
         leveledPool = {
-        { "Guiding Bolt",      1, ActionEconomy::Action,      true,  SpellAbility::NONE, "4d6",  "Radiant", false },
-        { "Cure Wounds",       1, ActionEconomy::Action,      false, SpellAbility::NONE, "2d8",  "Healing", false },
-        { "Spiritual Weapon",  2, ActionEconomy::BonusAction, true,  SpellAbility::NONE, "1d8",  "Force",   true },
-        { "Spirit Guardians",  3, ActionEconomy::Action,      false, SpellAbility::WIS,  "3d8",  "Radiant", true },
-        { "Banishment",4, ActionEconomy::Action,      false, SpellAbility::CHA,  "",     "Control", true },
-        { "Flame Strike",      5, ActionEconomy::Action,      false, SpellAbility::DEX,  "10d6", "Fire",    false },
-        { "Heal",      6, ActionEconomy::Action,      false, SpellAbility::NONE, "70",   "Healing", false },
-        { "Fire Storm",7, ActionEconomy::Action,      false, SpellAbility::DEX,  "7d10", "Fire",    false },
-        { "Sunburst",  8, ActionEconomy::Action,      false, SpellAbility::CON,  "12d6", "Radiant", false },
-        { "Mass Heal", 9, ActionEconomy::Action,      false, SpellAbility::NONE, "700",  "Healing", false }
+        { "Guiding Bolt",     1, ActionEconomy::Action,      true,  SpellAbility::NONE, "4d6",  "Radiant", false },
+        { "Cure Wounds",      1, ActionEconomy::Action,      false, SpellAbility::NONE, "2d8",  "Healing", false },
+        { "Spiritual Weapon", 2, ActionEconomy::BonusAction, true,  SpellAbility::NONE, "1d8",  "Force",   true },
+        { "Spirit Guardians", 3, ActionEconomy::Action,      false, SpellAbility::WIS,  "3d8",  "Radiant", true },
+        { "Banishment",       4, ActionEconomy::Action,      false, SpellAbility::CHA,  "",     "Control", true },
+        { "Flame Strike",     5, ActionEconomy::Action,      false, SpellAbility::DEX,  "10d6", "Fire",    false },
+        { "Heal",             6, ActionEconomy::Action,      false, SpellAbility::NONE, "70",   "Healing", false },
+        { "Fire Storm",       7, ActionEconomy::Action,      false, SpellAbility::DEX,  "7d10", "Fire",    false },
+        { "Sunburst",         8, ActionEconomy::Action,      false, SpellAbility::CON,  "12d6", "Radiant", false },
+        { "Mass Heal",        9, ActionEconomy::Action,      false, SpellAbility::NONE, "700",  "Healing", false }
         };
         break;
     case CharacterClass::Druid:
@@ -1253,34 +1217,34 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
         , true, SpellAbility::NONE, "1d12", "Poison",  false }
         };
         leveledPool = {
-        { "Thunderwave",       1, ActionEconomy::Action,      false, SpellAbility::CON,  "2d8",  "Thunder", false },
-        { "Entangle",  1, ActionEconomy::Action,      false, SpellAbility::STR,  "",     "Control", true },
-        { "Moonbeam",  2, ActionEconomy::Action,      false, SpellAbility::CON,  "2d10", "Radiant", true },
-        { "Call Lightning",    3, ActionEconomy::Action,      false, SpellAbility::DEX,  "3d10", "Lightning",true },
-        { "Ice Storm", 4, ActionEconomy::Action,      false, SpellAbility::DEX,  "2d8+4d6","Bludgeoning",false },
-        { "Wall of Stone",     5, ActionEconomy::Action,      false, SpellAbility::DEX,  "",     "Control", true },
-        { "Sunbeam",   6, ActionEconomy::Action,      false, SpellAbility::CON,  "6d8",  "Radiant", true },
-        { "Reverse Gravity",   7, ActionEconomy::Action,      false, SpellAbility::DEX,  "",     "Control", true },
-        { "Incendiary Cloud",  8, ActionEconomy::Action,      false, SpellAbility::DEX,  "10d8", "Fire",    true },
-        { "Shapechange",       9, ActionEconomy::Action,      false, SpellAbility::NONE, "",     "Buff",    true }
+        { "Thunderwave",      1, ActionEconomy::Action, false, SpellAbility::CON,  "2d8",     "Thunder",     false },
+        { "Entangle",         1, ActionEconomy::Action, false, SpellAbility::STR,  "",        "Control",     true },
+        { "Moonbeam",         2, ActionEconomy::Action, false, SpellAbility::CON,  "2d10",    "Radiant",     true },
+        { "Call Lightning",   3, ActionEconomy::Action, false, SpellAbility::DEX,  "3d10",    "Lightning",   true },
+        { "Ice Storm",        4, ActionEconomy::Action, false, SpellAbility::DEX,  "2d8+4d6", "Bludgeoning", false },
+        { "Wall of Stone",    5, ActionEconomy::Action, false, SpellAbility::DEX,  "",        "Control",     true },
+        { "Sunbeam",          6, ActionEconomy::Action, false, SpellAbility::CON,  "6d8",     "Radiant",     true },
+        { "Reverse Gravity",  7, ActionEconomy::Action, false, SpellAbility::DEX,  "",        "Control",     true },
+        { "Incendiary Cloud", 8, ActionEconomy::Action, false, SpellAbility::DEX,  "10d8",    "Fire",        true },
+        { "Shapechange",      9, ActionEconomy::Action, false, SpellAbility::NONE, "",        "Buff",        true }
         };
         break;
     case CharacterClass::Paladin:
         leveledPool = {
-        { "Divine Smite",      1, ActionEconomy::BonusAction, false, SpellAbility::NONE, "2d8",  "Radiant", false },
-        { "Bless",     1, ActionEconomy::Action,      false, SpellAbility::NONE, "",     "Buff",    true },
-        { "Shining Smite",     2, ActionEconomy::BonusAction, false, SpellAbility::NONE, "2d6",  "Radiant", true },
-        { "Blinding Smite",    3, ActionEconomy::BonusAction, false, SpellAbility::CON,  "3d8",  "Radiant", false },
-        { "Banishing Smite",   5, ActionEconomy::BonusAction, false, SpellAbility::NONE, "5d10", "Force",   true }
+        { "Divine Smite",    1, ActionEconomy::BonusAction, false, SpellAbility::NONE, "2d8",  "Radiant", false },
+        { "Bless",           1, ActionEconomy::Action,      false, SpellAbility::NONE, "",     "Buff",    true },
+        { "Shining Smite",   2, ActionEconomy::BonusAction, false, SpellAbility::NONE, "2d6",  "Radiant", true },
+        { "Blinding Smite",  3, ActionEconomy::BonusAction, false, SpellAbility::CON,  "3d8",  "Radiant", false },
+        { "Banishing Smite", 5, ActionEconomy::BonusAction, false, SpellAbility::NONE, "5d10", "Force",   true }
         };
         break;
     case CharacterClass::Ranger:
         leveledPool = {
-        { "Hunter's Mark",     1, ActionEconomy::BonusAction, false, SpellAbility::NONE, "1d6",  "Force",   true },
-        { "Ensnaring Strike",  1, ActionEconomy::BonusAction, false, SpellAbility::STR,  "1d6",  "Piercing",true },
-        { "Spike Growth",      2, ActionEconomy::Action,      false, SpellAbility::NONE, "2d4",  "Piercing",true },
-        { "Lightning Arrow",   3, ActionEconomy::BonusAction, false, SpellAbility::DEX,  "4d8",  "Lightning",false },
-        { "Swift Quiver",      5, ActionEconomy::BonusAction, false, SpellAbility::NONE, "",     "Buff",    true }
+        { "Hunter's Mark",    1, ActionEconomy::BonusAction, false, SpellAbility::NONE, "1d6", "Force",     true },
+        { "Ensnaring Strike", 1, ActionEconomy::BonusAction, false, SpellAbility::STR,  "1d6", "Piercing",  true },
+        { "Spike Growth",     2, ActionEconomy::Action,      false, SpellAbility::NONE, "2d4", "Piercing",  true },
+        { "Lightning Arrow",  3, ActionEconomy::BonusAction, false, SpellAbility::DEX,  "4d8", "Lightning", false },
+        { "Swift Quiver",     5, ActionEconomy::BonusAction, false, SpellAbility::NONE, "",    "Buff",      true }
         };
         break;
     case CharacterClass::Sorcerer:
@@ -1309,17 +1273,17 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
         { "Chill Touch",    0, ActionEconomy::Action, true,  SpellAbility::NONE, "1d10", "Necrotic", false }
         };
         leveledPool = {
-        { "Hex",     1, ActionEconomy::BonusAction, false, SpellAbility::NONE, "1d6",  "Necrotic", true },
+        { "Hex",             1, ActionEconomy::BonusAction, false, SpellAbility::NONE, "1d6",  "Necrotic", true },
         { "Hellish Rebuke",  1, ActionEconomy::Reaction,    false, SpellAbility::DEX,  "2d10", "Fire",     false },
-        { "Darkness",2, ActionEconomy::Action,      false, SpellAbility::NONE, "",     "Control",  true },
+        { "Darkness",        2, ActionEconomy::Action,      false, SpellAbility::NONE, "",     "Control",  true },
         { "Hunger of Hadar", 3, ActionEconomy::Action,      false, SpellAbility::DEX,  "2d6",  "Cold",     true },
         { "Shadow of Moil",  4, ActionEconomy::Action,      false, SpellAbility::NONE, "2d8",  "Necrotic", true },
         { "Synaptic Static", 5, ActionEconomy::Action,      false, SpellAbility::INT,  "8d6",  "Psychic",  false }
         };
-        if (c.level >= 11) leveledPool.push_back({ "Soul Cage (Arcanum)",  6, ActionEconomy::Reaction, false, SpellAbility::NONE, "",    "Utility", false });
-        if (c.level >= 13) leveledPool.push_back({ "Forcecage (Arcanum)",  7, ActionEconomy::Action,   false, SpellAbility::CHA,  "",    "Control", true });
+        if (c.level >= 11) leveledPool.push_back({ "Soul Cage (Arcanum)",          6, ActionEconomy::Reaction, false, SpellAbility::NONE, "",    "Utility", false });
+        if (c.level >= 13) leveledPool.push_back({ "Forcecage (Arcanum)",          7, ActionEconomy::Action,   false, SpellAbility::CHA,  "",    "Control", true });
         if (c.level >= 15) leveledPool.push_back({ "Maddening Darkness (Arcanum)", 8, ActionEconomy::Action,   false, SpellAbility::WIS,  "8d8", "Psychic", true });
-        if (c.level >= 17) leveledPool.push_back({ "Foresight (Arcanum)",  9, ActionEconomy::Action,   false, SpellAbility::NONE, "",    "Buff",    false });
+        if (c.level >= 17) leveledPool.push_back({ "Foresight (Arcanum)",          9, ActionEconomy::Action,   false, SpellAbility::NONE, "",    "Buff",    false });
         break;
     case CharacterClass::Wizard:
     default:
@@ -1329,16 +1293,16 @@ void refreshClassSpells(Character& c, std::mt19937& rng) {
         { "Mind Sliver",  0, ActionEconomy::Action, false, SpellAbility::INT,  "1d6",  "Psychic", false }
         };
         leveledPool = {
-        { "Magic Missile",1, ActionEconomy::Action,      false, SpellAbility::NONE, "3d4+3",   "Force",     false },
-        { "Chromatic Orb",1, ActionEconomy::Action,      true,  SpellAbility::NONE, "3d8",     "Elemental", false },
-        { "Misty Step",   2, ActionEconomy::BonusAction, false, SpellAbility::NONE, "","Utility",   false },
-        { "Fireball",     3, ActionEconomy::Action,      false, SpellAbility::DEX,  "8d6",     "Fire",      false },
-        { "Greater Invisibility", 4, ActionEconomy::Action,      false, SpellAbility::NONE, "","Buff",      true },
-        { "Wall of Force",5, ActionEconomy::Action,      false, SpellAbility::NONE, "","Control",   true },
-        { "Disintegrate", 6, ActionEconomy::Action,      false, SpellAbility::DEX,  "10d6+40", "Force",     false },
-        { "Teleport",     7, ActionEconomy::Action,      false, SpellAbility::NONE, "","Utility",   false },
-        { "Maze", 8, ActionEconomy::Action,      false, SpellAbility::INT,  "","Control",   true },
-        { "Wish", 9, ActionEconomy::Action,      false, SpellAbility::NONE, "","Reality",   false }
+        { "Magic Missile",        1, ActionEconomy::Action,      false, SpellAbility::NONE, "3d4+3",   "Force",     false },
+        { "Chromatic Orb",        1, ActionEconomy::Action,      true,  SpellAbility::NONE, "3d8",     "Elemental", false },
+        { "Misty Step",           2, ActionEconomy::BonusAction, false, SpellAbility::NONE, "",        "Utility",   false },
+        { "Fireball",             3, ActionEconomy::Action,      false, SpellAbility::DEX,  "8d6",     "Fire",      false },
+        { "Greater Invisibility", 4, ActionEconomy::Action,      false, SpellAbility::NONE, "",        "Buff",      true },
+        { "Wall of Force",        5, ActionEconomy::Action,      false, SpellAbility::NONE, "",        "Control",   true },
+        { "Disintegrate",         6, ActionEconomy::Action,      false, SpellAbility::DEX,  "10d6+40", "Force",     false },
+        { "Teleport",             7, ActionEconomy::Action,      false, SpellAbility::NONE, "",        "Utility",   false },
+        { "Maze",                 8, ActionEconomy::Action,      false, SpellAbility::INT,  "",        "Control",   true },
+        { "Wish",                 9, ActionEconomy::Action,      false, SpellAbility::NONE, "",        "Reality",   false }
         };
         break;
     }

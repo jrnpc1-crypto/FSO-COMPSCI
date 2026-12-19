@@ -140,11 +140,14 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="Action.cpp" />
+    <ClCompile Include="CharacterMenus.cpp" />
+    <ClCompile Include="CharacterSaveLoad.cpp" />
     <ClCompile Include="Class.cpp" />
     <ClCompile Include="FeatDatabase.cpp" />
     <ClCompile Include="ItemDatabase.cpp" />
     <ClCompile Include="Main.cpp" />
     <ClCompile Include="Race.cpp" />
+    <ClCompile Include="SheetPrinter.cpp" />
     <ClCompile Include="SpellDatabase.cpp" />
   </ItemGroup>
   <ItemGroup>
