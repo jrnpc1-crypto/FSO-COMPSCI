@@ -79,7 +79,7 @@ struct Character {
     bool isMulticlass = false;
     CharacterClass secondClass = CharacterClass::Wizard;
     std::string secondSubclass;
-    int secondLevel = 0;
+    int secondLevel = 0; 
     CharacterBackground background = CharacterBackground::Soldier;
     int level = 1;
 
@@ -145,10 +145,9 @@ void applyExpertise(Character& c);
 Character createCharacter(const std::string& name, CharacterRace chosenRace, CharacterClass chosenClass,
     const std::string& chosenSubclass, CharacterBackground chosenBg, int chosenLevel,
     ArmorType chosenArmor, bool hasShield, std::mt19937& rng);
+Character createQuickRandomCharacter(CharacterClass chosenClass, std::mt19937& rng);
 void levelUp(Character& c, std::mt19937& rng);
 void addOrLevelMulticlass(Character& c, std::mt19937& rng);
 void writeSheet(std::ostream& out, const Character& c);
 void printSheet(const Character& c);
 void saveSheetToFile(const Character& c);
-void saveCharacterData(const Character& c);
-bool loadCharacterData(const std::string& filename, Character& c, std::mt19937& rng);

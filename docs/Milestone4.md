@@ -6,11 +6,11 @@ I had finished my program; I had started 4 weeks ago. It is a D&D 5e (2024) char
 - ⚙️ Final features added
 	    I cleaned up my code to eliminate duplicate entries and fixed errors that came up while working on my program.
 - 🧹 Refactoring improvements
-	    For my refactoring, I tried to keep my code as clean as I know how. I used Enums, loops, and structs as much as possible. I had broken down my Class.cpp into four parts: CharacterSaveLoad.cpp, Class.cpp, CharacterMenus.cpp, and SheetPrinter.cpp, trying to get the bloat down.
+	    For my refactoring, I tried to keep my code as clean as I know how. I used Enums, loops, and structs as much as possible. 
 - 🐛 Bug fixes
-	    The biggest error I had run into was that one of my features, getting a random name, kept failing to work; I had to add some code to it, to get it to work properly.
+	    The biggest error I had ran into, is one of my features, getting a random name, kept falling to work, I had to add some code to it, to get it to work properly.
 - ✨ Usability updates
-	    The program is fully functional and ready to be displayed. I have gotten all the functions to run properly.
+	    The program is fully functionable and ready to be displayed. I have gotten all the functions to run properly.
 
 Be specific about what changed.
 

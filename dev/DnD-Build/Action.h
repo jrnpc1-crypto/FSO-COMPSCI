@@ -17,34 +17,34 @@ enum class WeaponMastery {
 // Stores weapon attributes, damage profile, and associated Weapon Mastery property
 struct Weapon {
     std::string name;
-    bool isMartial = false;   // True for Martial weapons, false for Simple weapons
-    bool isRanged = false;    // True for Ranged weapons (uses DEX), false for Melee (uses STR unless Finesse)
-    bool isFinesse = false;   // Allows choosing the higher of STR or DEX for attack and damage rolls
-    bool isLight = false;     // Eligible for Two-Weapon Fighting / Nick extra attacks
-    std::string damageDice;   // Base weapon damage dice (e.g., "1d8")
-    std::string damageType;   // Physical damage category (e.g., "Slashing", "Piercing", "Bludgeoning")
-    WeaponMastery mastery = WeaponMastery::None; // Associated 2024 Weapon Mastery effect
+    bool isMartial = false;
+    bool isRanged = false;
+    bool isFinesse = false;
+    bool isLight = false;
+    std::string damageDice; 
+    std::string damageType; 
+    WeaponMastery mastery = WeaponMastery::None;
 };
 
 // Stores spell metadata, casting timing, attack/save mechanics, and damage/concentration properties
 struct Spell {
     std::string name;
-    int level = 0;                                  // Spell level (0 = Cantrip, 1-9 = Leveled Spell)
-    ActionEconomy economy = ActionEconomy::Action;  // Casting time in combat action economy
-    bool isAttackRoll = false;                      // True if the spell requires a ranged/melee spell attack roll
-    SpellAbility saveAbility = SpellAbility::NONE;  // Target's saving throw ability (NONE if no save required)
-    std::string damageDice;                         // Base damage or healing dice (e.g., "1d10"); empty for utility
-    std::string damageType;                         // Damage/effect category (e.g., "Fire", "Healing", "Control")
-    bool concentration = false;                     // True if the spell requires maintaining Concentration
+    int level = 0; 
+    ActionEconomy economy = ActionEconomy::Action;
+    bool isAttackRoll = false;
+    SpellAbility saveAbility = SpellAbility::NONE; 
+    std::string damageDice; 
+    std::string damageType;
+    bool concentration = false;
 };
 
 // Standardized display model for any weapon attack or spell rendered on the character sheet
 struct CombatAction {
     std::string name;
     ActionEconomy economy;
-    std::string hitOrSaveText; // Formatted attack bonus or save DC (e.g., "+5 to hit" or "DC 13 Save")
-    std::string damageText;    // Formatted damage/healing string (e.g., "1d8 + 3 Slashing")
-    std::string notes;         // Additional mechanics such as Weapon Mastery rules or spell slot cost
+    std::string hitOrSaveText; 
+    std::string damageText;    
+    std::string notes; 
 };
 
 // Stateless utility class providing D&D 2024 combat math, action formatting, and spell slot management
@@ -73,7 +73,6 @@ public:
         const std::vector<Spell>& preparedSpells
     );
 
-    // Attempts to expend 1 spell slot for `spellLevel` (indices 0..8 correspond to spell levels 1..9);
-    // returns true if successful (or if `spellLevel == 0` for cantrips), false if no slots remain
+    // Spends a spell slot
     static bool castSpell(int spellLevel, std::array<int, 9>& currentSlots);
 };

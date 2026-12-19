@@ -1,0 +1,96 @@
+========================================================
+             D&D 5e (2024) CHARACTER SHEET              
+========================================================
+     .-.      | Name:       
+    (   )     | Level:      20 Druid (Circle of the Moon)
+   '-.-'-'    | Background: Acolyte
+     \|/      | Armor:      Chain Shirt (Medium) + Shield
+   [ DRUID ]  | HP: 123 | AC: 17 | Init: +2
+--------------------------------------------------------
+ABILITY SCORES:
+  STR: 10 (+0)
+  DEX: 15 (+2)
+  CON: 13 (+1)
+  INT: 14 (+2)
+  WIS: 21 (+5)
+  CHA: 17 (+3)
+--------------------------------------------------------
+SAVING THROWS (* = Proficient):
+   STR: +0
+   DEX: +2
+   CON: +1
+ * INT: +8
+ * WIS: +11
+   CHA: +3
+--------------------------------------------------------
+SKILL PROFICIENCIES (PB +6):
+  * Animal Handling (WIS): +11
+  * Insight (WIS): +11
+  * Nature (INT): +8
+  * Religion (INT): +8
+--------------------------------------------------------
+SPELL SLOTS: L1 [4]  L2 [3]  L3 [3]  L4 [3]  L5 [3]  L6 [2]  L7 [2]  L8 [1]  L9 [1]  
+--------------------------------------------------------
+ORIGIN FEATS:
+  * Magic Initiate (2 Cantrips + 1 Level-1 Spell, 1 free cast/Long Rest)
+--------------------------------------------------------
+SPECIES / RACIAL ABILITIES:
+  * Darkvision (60 ft), Fey Ancestry (Advantage vs Charmed), Trance (4-hr Long Rest)
+  * Elven Lineage (Drow, High Elf, or Wood Elf cantrip & traits), Keen Senses
+  * Elven Lineage L3 Spell (Faerie Fire, Detect Magic, or Longstrider)
+  * Elven Lineage L5 Spell (Darkness, Misty Step, or Pass without Trace)
+--------------------------------------------------------
+CLASS ABILITIES & FEATURES:
+  * Archdruid
+  * Beast Spells
+  * Elemental Fury (Potent Spellcasting or Primal Strike)
+  * Improved Elemental Fury
+  * Level 12: Ability Score Improvement / General Feat
+  * Level 16: Ability Score Improvement / General Feat
+  * Level 19: Epic Boon Feat
+  * Level 4: Ability Score Improvement / General Feat
+  * Level 8: Ability Score Improvement / General Feat
+  * Spellcasting, Druidic, Primal Order (Magician or Warden)
+  * Subclass: Circle of the Moon
+  * Wild Resurgence
+  * Wild Shape, Wild Companion
+  * Feat (Origin): Magic Initiate - Learn 2 Cantrips + 1 Level-1 Spell (Cleric, Druid, or Wizard); 1 free cast per Long Rest
+  * Feat (Origin): Alert - +PB to Initiative; swap Initiative with a willing ally right after rolling
+  * Feat (Epic Boon): Boon of Combat Prowess - +1 any stat (max 30); Once per turn when you miss an attack roll, you can hit instead
+--------------------------------------------------------
+INVENTORY & EQUIPMENT:
+  * Weapon +1 (Longsword) (1d8+1 Slashing)
+  * Bag of Holding [Interior holds up to 500 lbs (64 cu ft) while weighing 15 lbs]
+  * Shield +1 [Grants +3 total AC (+2 Shield +1 magic bonus)]
+  * Ring of Spell Storing [Attunement: Stores up to 5 levels of cast spells for later use]
+--------------------------------------------------------
+COMBAT ACTIONS & SPELLS:
+  * Sling | +8 to hit | 1d4 + 2 Bludgeoning
+  * Weapon +1 (Longsword) | +6 to hit | 1d8+1 + 0 Slashing
+  * Starry Wisp | +11 Spell Attack | 4d8 Radiant
+      -> Cantrip (At Will)
+  * Produce Flame | +11 Spell Attack | 4d8 Fire
+      -> Cantrip (At Will)
+  * Poison Spray | +11 Spell Attack | 4d12 Poison
+      -> Cantrip (At Will)
+  * Ice Knife | +11 Spell Attack | 1d10 Piercing
+      -> Level 1 Slot
+  * Moonbeam | DC 19 Save | 2d10 Radiant
+      -> Level 2 Slot [Concentration]
+  * Call Lightning | DC 19 Save | 3d10 Lightning
+      -> Level 3 Slot [Concentration]
+  * Wall of Fire | DC 19 Save | 5d8 Fire
+      -> Level 4 Slot [Concentration]
+  * Cone of Cold | DC 19 Save | 8d8 Cold
+      -> Level 5 Slot
+  * Sunbeam | DC 19 Save | 6d8 Radiant
+      -> Level 6 Slot [Concentration]
+  * Reverse Gravity | DC 19 Save | Effect
+      -> Level 7 Slot [Concentration]
+  * Sunburst | DC 19 Save | 12d6 Radiant
+      -> Level 8 Slot
+  * Guidance (Magic Initiate) | Auto / Utility | Effect
+      -> Cantrip (At Will) [Concentration]
+  * Shield (Magic Initiate) | Auto / Utility | Effect
+      -> Level 1 Slot
+========================================================

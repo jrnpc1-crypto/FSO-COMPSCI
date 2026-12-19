@@ -1,23 +1,74 @@
-====================================================
-                D&D 2024 CHARACTER SHEET            
-====================================================
-Name:     Josh
-Species:  Dragonborn
-Class:    Barbarian (Path of the Berserker)
-Armor:    Unarmored + Shield
-HP:       13   |   Armor Class (AC): 10
-----------------------------------------------------
-ABILITY SCORES:
-  STR: 15 (+2)
-  DEX: 5 (-3)
-  CON: 12 (+1)
-  INT: 11 (+0)
-  WIS: 13 (+1)
-  CHA: 9 (-1)
-----------------------------------------------------
-EQUIPMENT & INVENTORY:
-  - Shield (+2 AC)
-  - Greataxe
-  - Handaxe (4)
-  - Explorer's Pack
-====================================================
+
++==============================================================================+
+|                      D&D 5e (2024) OFFICIAL CHARACTER SHEET                  |
++------------------------------------------------------------------------------+
+|    /\_/\      | Name:       Josh  (Total Level 20 | PB +6)                   |
+|   ( > < ) _   | Class:      Barbarian 20 (Path of the Berserker)             |
+|    /|_|\=(_)= | Species:    Dragonborn  |  Background: Criminal              |
+|   / | | \ |   | Defense:    Plate Armor (Heavy) + Shield                     |
+|  [BARBARIAN]  | Vitals:     HP: 205  |  AC: 20  |  Init: +6                  |
++------------------------------------------------------------------------------+
+| ABILITY SCORES                       | SAVING THROWS (* = Proficient)        |
++------------------------------------------------------------------------------+
+| Strength      18  (+4)               |  * Strength      +10                  |
+| Dexterity     10  (+0)               |    Dexterity     +0                   |
+| Constitution  12  (+1)               |  * Constitution  +7                   |
+| Intelligence  10  (+0)               |    Intelligence  +0                   |
+| Wisdom        14  (+2)               |    Wisdom        +2                   |
+| Charisma      13  (+1)               |    Charisma      +1                   |
++------------------------------------------------------------------------------+
+| SKILL PROFICIENCIES (* = Expertise)                                          |
++------------------------------------------------------------------------------+
+|  Animal Handling   (WIS) +8           |  Nature            (INT) +6          |
+|  Sleight of Hand   (DEX) +6           |  Stealth           (DEX) +6          |
++------------------------------------------------------------------------------+
+| SPECIES TRAITS & ORIGIN FEATS                                                |
++------------------------------------------------------------------------------+
+|  * [Origin Feat] Alert                                                       |
+|  * [Species]     Draconic Ancestry, Damage Resistance, Darkvision (60 ft)    |
+|  * [Species]     Breath Weapon (Line or Cone, DEX save)                      |
+|  * [Species]     Draconic Flight (Spectral wings for 10 mins)                |
++------------------------------------------------------------------------------+
+| CLASS FEATURES, FEATS & INVOCATIONS                                          |
++------------------------------------------------------------------------------+
+|  * Brutal Strike (+1d10)                                                     |
+|  * Danger Sense, Reckless Attack                                             |
+|  * Extra Attack, Fast Movement (+10 ft)                                      |
+|  * Feral Instinct, Instinctive Pounce                                        |
+|  * Improved Brutal Strike                                                    |
+|  * Improved Brutal Strike (+2d10)                                            |
+|  * Indomitable Might                                                         |
+|  * Level 12: Ability Score Improvement / General Feat                        |
+|  * Level 16: Ability Score Improvement / General Feat                        |
+|  * Level 19: Epic Boon Feat                                                  |
+|  * Level 4: Ability Score Improvement / General Feat                         |
+|  * Level 8: Ability Score Improvement / General Feat                         |
+|  * Persistent Rage                                                           |
+|  * Primal Champion (+4 STR & CON, max 25)                                    |
+|  * Primal Knowledge, Subclass: Path of the Berserker                         |
+|  * Rage, Unarmored Defense, Weapon Mastery (2)                               |
+|  * Relentless Rage                                                           |
+|  * Feat (Origin): Tough - Increase Maximum Hit Points by +2 per character    |
+|      level                                                                   |
+|  * Feat (Fighting Style): Defense - +1 bonus to AC while wearing Light,      |
+|      Medium, or Heavy armor                                                  |
+|  * Feat (General): Weapon Master - +1 STR or DEX; Gain Weapon Mastery        |
+|      property of 1 Simple or Martial weapon (swappable on Long Rest)         |
+|  * Feat (Epic Boon): Boon of Combat Prowess - +1 any stat (max 30); Once per |
+|      turn when you miss an attack roll, you can hit instead                  |
++------------------------------------------------------------------------------+
+| INVENTORY & EQUIPMENT                                                        |
++------------------------------------------------------------------------------+
+|  * Greataxe (1d12 Slashing)                                                  |
+|  * Maul (2d6 Bludgeoning)                                                    |
+|  * Explorer's Pack (Class Gear)                                              |
+|  * 15 GP (Class Starting Gold)                                               |
+|  * Thieves' Tools, Crowbar, 2 Pouches, Traveler's Clothes & 16 GP (Criminal) |
++------------------------------------------------------------------------------+
+| COMBAT ACTIONS & SPELLS          | HIT / SAVE     | DAMAGE / EFFECT          |
++------------------------------------------------------------------------------+
+| Greataxe                         | +10 to hit     | 1d12 + 4 Slashing        |
+|     -> Mastery: Cleave (Hit 2nd adjacent target, no mod to dmg)              |
+| Maul                             | +10 to hit     | 2d6 + 4 Bludgeoning      |
+|     -> Mastery: Topple (CON save or fall Prone)                              |
++==============================================================================+
