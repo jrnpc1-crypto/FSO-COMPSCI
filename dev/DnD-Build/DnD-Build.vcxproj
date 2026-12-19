@@ -21,7 +21,7 @@
   <PropertyGroup Label="Globals">
     <VCProjectVersion>18.0</VCProjectVersion>
     <Keyword>Win32Proj</Keyword>
-    <ProjectGuid>{076caed2-116d-425c-8d64-8313e25fe8fd}</ProjectGuid>
+    <ProjectGuid>{076CAED2-116D-425C-8D64-8313E25FE8FD}</ProjectGuid>
     <RootNamespace>DnDBuild</RootNamespace>
     <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
   </PropertyGroup>

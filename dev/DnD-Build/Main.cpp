@@ -154,70 +154,62 @@ void runCharacterEditorLoop(Character& hero, std::mt19937& rng) {
 }
 
 int main() {
+    // Obtain a hardware-based random seed and initialize the Mersenne Twister RNG engine
     std::random_device rd;
     std::mt19937 rng(rd());
 
-    std::cout << "1. Create New Character (Full Custom)\n"
-        << "2. Quick Random Character (Pick Class Only)\n"
-        << "3. Load Saved Character (.sav)\n";
-    int startChoice = InputHelper::getValidatedInt("Enter choice (1-3): ", 1, 3);
+    // Prompt the user for the character's name (using getline to allow spaces in the name)
+    std::string name;
+    std::cout << "Enter character name: ";
+    std::getline(std::cin, name);
 
-    Character hero;
+    // Run interactive selection menus to gather the character's core build choices
+    CharacterRace selectedRace = chooseRace();
+    CharacterClass selectedClass = chooseClass();
+    std::string selectedSubclass = chooseSubclass(selectedClass); // Subclass options depend on chosen class
+    CharacterBackground selectedBg = chooseBackground();
+    int selectedLevel = chooseLevel();
 
-    if (startChoice == 3) {
-        // Load an existing .sav character and launch the multi-step editor loop
-        std::string loadName = InputHelper::getValidatedString("Enter saved character name (without .sav): ");
+    // Initialize shield flag (passed by reference into chooseArmor to be updated) and select armor
+    bool equipShield = false;
+    ArmorType selectedArmor = chooseArmor(equipShield);
 
-        if (!loadCharacterData(loadName + ".sav", hero, rng)) {
-            std::cout << "Could not find " << loadName << ".sav!\n";
-            return 1;
-        }
+    // Assemble the complete Character object using all user selections and the RNG engine
+    Character hero = createCharacter(
+        name, selectedRace, selectedClass, selectedSubclass, selectedBg, selectedLevel, selectedArmor, equipShield, rng
+    );
 
-        printSheet(hero);
-        runCharacterEditorLoop(hero, rng);
-        printSheet(hero);
-    }
-    else if (startChoice == 2) {
-        // Pick a Class only; randomize Name, Race, Subclass, Background, Level, Armor, and Stats
-        CharacterClass selectedClass = chooseClass();
-        hero = createQuickRandomCharacter(selectedClass, rng);
-        printSheet(hero);
-    }
-    else {
-        // Full custom character creation flow (blank name generates a random fantasy name)
-        std::string name = InputHelper::getValidatedString("Enter character name (or press Enter for random name): ", true);
+    // Output the formatted character sheet to the console
+    printSheet(hero);
 
-        if (name.empty()) {
-            const std::vector<std::string> randomNames = {
-                "Aelar", "Bram", "Caelum", "Darian", "Elara", "Faelan",
-                "Garrick", "Kaelen", "Lyra", "Maelis", "Nyx", "Orion",
-                "Seraphina", "Thalia", "Thorin", "Valen", "Vesper", "Zephyr"
-            };
-            std::uniform_int_distribution<size_t> dist(0, randomNames.size() - 1);
-            name = randomNames[dist(rng)];
-            std::cout << "Generated random name: " << name << "\n";
-        }
+    // Ask the user if they want to export the character sheet to a text file
+    char saveChoice = 'y';
+    std::cout << "\nSave character sheet to a printable .txt file? (y/n): ";
+    std::cin >> saveChoice;
 
-        CharacterRace selectedRace = chooseRace();
-        CharacterClass selectedClass = chooseClass();
-        std::string selectedSubclass = chooseSubclass(selectedClass);
-        CharacterBackground selectedBg = chooseBackground();
-        int selectedLevel = chooseLevel();
-
-        bool equipShield = false;
-        ArmorType selectedArmor = chooseArmor(equipShield);
-
-        hero = createCharacter(
-            name, selectedRace, selectedClass, selectedSubclass, selectedBg, selectedLevel, selectedArmor, equipShield, rng
-        );
-
-        printSheet(hero);
-    }
-
-    // Export both the printable .txt sheet and the reloadable .sav file using strict Yes/No validation
-    if (InputHelper::getValidatedYesNo("\nSave character sheet to a printable .txt file (and .sav)? (y/n): ")) {
+    // Save the sheet if the user enters 'y' or 'Y'
+    if (saveChoice == 'y' || saveChoice == 'Y') {
         saveSheetToFile(hero);
     }
 
+    // End the program and return 0 to indicate successful execution
     return 0;
+}
+
+// Template helper function to randomly select `count` unique items from a vector of any type `T`
+template <typename T>
+std::vector<T> pickRandomItems(std::vector<T> pool, size_t count, std::mt19937& rng) {
+    // Return an empty vector immediately if there are no items to pick from or 0 items requested
+    if (pool.empty() || count == 0) return {};
+
+    // Randomly reorder the copy of the pool using the provided RNG engine
+    std::shuffle(pool.begin(), pool.end(), rng);
+
+    // Trim the shuffled vector down to the requested number of items (if fewer than the total pool size)
+    if (count < pool.size()) {
+        pool.resize(count);
+    }
+
+    // Return the randomized subset of items
+    return pool;
 }
