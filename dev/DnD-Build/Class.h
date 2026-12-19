@@ -151,3 +151,6 @@ void addOrLevelMulticlass(Character& c, std::mt19937& rng);
 void writeSheet(std::ostream& out, const Character& c);
 void printSheet(const Character& c);
 void saveSheetToFile(const Character& c);
+void saveCharacterData(const Character& c);
+bool loadCharacterData(const std::string& filename, Character& c, std::mt19937& rng);
+
